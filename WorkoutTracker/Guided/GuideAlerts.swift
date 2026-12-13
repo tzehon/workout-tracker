@@ -53,12 +53,11 @@ enum GuideAlerts {
         let now = Date.now
         let first = max(0.1, run.timeLeft(now))
         let future = run.intervals.dropFirst(run.index + 1)
-        let catalog = GuideCatalog.shared
-        let nextName = future.first.map { catalog.move($0.move)?.name ?? "Rest" } ?? "Review workout"
+        let nextName = future.first.map { $0.resolved?.name ?? "Rest" } ?? "Review workout"
         let finish = now.addingTimeInterval(first + Double(future.reduce(0) { $0 + $1.step.seconds }))
         if preferences.live && ActivityAuthorizationInfo().areActivitiesEnabled {
             let end = now.addingTimeInterval(first)
-            let state = GuideActivity.ContentState(move: catalog.move(item.move)?.name ?? "Rest", next: nextName,
+            let state = GuideActivity.ContentState(move: item.resolved?.name ?? "Rest", next: nextName,
                                                    start: now, end: end, finish: finish)
             enqueue(state, title: run.title)
         }
@@ -75,7 +74,7 @@ enum GuideAlerts {
                 let message = UNMutableNotificationContent()
                 message.title = run.title
                 if let next {
-                    message.body = (catalog.move(next.move)?.name ?? "Rest") + " · " + GuideCache.time(next.step.seconds)
+                    message.body = (next.resolved?.name ?? "Rest") + " · " + GuideCache.time(next.step.seconds)
                 } else { message.body = "Review and save your workout." }
                 if preferences.sound { message.sound = .default }
                 let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, time.timeIntervalSinceNow), repeats: false)

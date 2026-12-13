@@ -7,6 +7,7 @@ enum Route: Hashable {
 }
 
 struct TodayView: View {
+    let openBackup: () -> Void
     @Environment(\.modelContext) private var context
     @Query(sort: \WorkoutTemplate.order) private var templates: [WorkoutTemplate]
     @Query(sort: \WorkoutSession.startedAt, order: .reverse) private var sessions: [WorkoutSession]
@@ -104,6 +105,8 @@ struct TodayView: View {
                             Label("Appearance", systemImage: "circle.lefthalf.filled")
                         }
                         .pickerStyle(.menu)
+                        Button("Backup & Restore", systemImage: "externaldrive", action: openBackup)
+                            .accessibilityIdentifier("openBackup")
                     } label: {
                         Image(systemName: "ellipsis.circle")
                     }
