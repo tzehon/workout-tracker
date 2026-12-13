@@ -265,3 +265,32 @@ slot sets the library defaults.
 | `LibraryUITests` | renaming in the library updates the program |
 | `AppearanceUITests` | Dark / Light / System change the screen (measured by screenshot brightness); the choice survives a relaunch |
 | `ScreenshotTests` | opt-in screen capture (`make screenshots`) |
+
+## Guided training
+
+The **Train** tab uses a separate sequence of guided slots. It leaves the existing editable programme, manual resets, order and imported progress in place. The site snapshot ships as a JSON resource with exercise IDs, cues, strap marks, targets, tempo, variations, video IDs and timing blocks. No JavaScript or remote schedule is required at runtime.
+
+```mermaid
+flowchart TD
+    Catalog[Bundled plan] --> Schedule[Train]
+    Preferences[Marks and substitutions] --> Schedule
+    Schedule --> Draft[GuidedRun]
+    Draft --> Clock[Deadline clock]
+    Clock --> Alerts[Local alerts]
+    Clock --> Widget[Live Activity]
+    Draft --> Review[Review sets]
+    Review --> History[WorkoutSession]
+    History --> Charts[Existing exercise charts]
+    History --> Week[Derived guided week]
+    Week --> Schedule
+    History --> Metrics[Distance and reach]
+    History -->|Explicit export| Health[Apple Health]
+```
+
+- `GuidedPlan.swift` expands blocks and rounds into indexed intervals. The run snapshot holds its own interval durations, choices, notes and marks. The clock consumes elapsed wall time, including missed boundaries, and excludes time spent paused. Skipping saves only elapsed time.
+- `GuideCache` stores preferences and one resumable run locally. A guided finish saves once per run ID. The original rotation ignores these sessions because their template ID is nil. Guided weeks advance from distinct completed day indices. Repeats and partial workouts do not fill another slot. Week nine starts a new A rotation.
+- `GuidedHistory` links an existing compatible library row by stable guide key, or initially by matching name, unit and side. New exercises get their own library row when first logged. Optional fields and default values support existing stores. Session rows retain their logged prescriptions even after later configuration changes.
+- `Shared/GuideActivity.swift` defines the app and widget contract. The extension displays countdown data only. Exercise logs, notes and measurements never enter the Live Activity.
+- `GuidedPlanTests` checks resources, time budgets, session recovery, programme isolation and progression. `GuidedTrainingUITests` covers the native timer and partial-session path.
+
+The optional file importer uses a separate ModelContext with autosave disabled. It only saves after validating the batch. The UUID from each site row prevents repeated imports, and imported sessions never advance either programme.

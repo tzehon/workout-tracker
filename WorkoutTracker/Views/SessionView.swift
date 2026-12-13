@@ -21,7 +21,7 @@ struct SessionView: View {
             if session.guidedWeek != nil { GuidedDetails(session: session) }
             if session.isImported {
                 Section {
-                    Label("Imported from the Progression column in Notion.", systemImage: "square.and.arrow.down")
+                    Label(session.guidedWeek == nil ? "Imported from the Progression column in Notion." : "Imported from Rings & Running. Excluded from rotation.", systemImage: "square.and.arrow.down")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
             }

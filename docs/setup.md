@@ -85,3 +85,26 @@ The Notion Progression cells have no dates. The importer assumes:
 - Each line in a cell is one session, **oldest first** (e.g. Bulgarian Pushup `8,8,6` then `6,6,3`).
 - Session *k* of *n* is dated *(n − k)* weeks before first launch, so charts read left to right.
 - `12s` / `35s` values are seconds.
+
+## Guided training on iPhone
+
+Launch **Train** to use Rings & Running. The standard schedule has three 30-minute home sessions and one 60-minute gym session. Select a weekday, choose a format and tap **Start workout**. Wednesday also offers a gym-only interval session and Sunday offers run/walk or incline walking. The accessory option changes the time allocation within the same budget. Changing the all-days option clears individual day overrides.
+
+- Open a movement before starting to check its cue, tempo or ring setting. Strap marks are personal labels. Only an explicit cm value is a measured distance.
+- During a workout, **Video & variations** pauses the clock. Choose a different movement for unlogged sets in this session or save the change for that movement in the guided plan. Close the guide and tap **Resume**.
+- Use **Save & exit** to keep a single draft on the phone. **Finish** opens review. Check **Count as complete** for a finished session. Partial sessions still appear in History. Blank sets remain unlogged.
+- The catalogue, schedule and log work offline. Opening a demonstration contacts YouTube. The website and iPhone use separate stores.
+
+### Optional device features
+
+Use a development team with HealthKit access and automatic signing for both the app and the embedded TrainingTimer widget. The widget bundle ID must begin with the app bundle ID. Regenerate with `make project` after changing either ID.
+
+Enable **Lock Screen timer** to request a Live Activity. While iOS suspends the app, the interval display can become stale and switch to a total countdown. Enable **Background interval alerts** for scheduled local notifications. Silent mode, Focus and device settings can suppress sounds. Keep the player visible for foreground cues.
+
+Open a guided workout in History and tap **Save workout to Apple Health** to request permission to write a single workout. This exports the recorded timer duration starting at the session date. It does not infer calories, use a heart-rate sensor or read from Health. Changes to a saved local entry do not edit a previously exported Health workout.
+
+Before shipping, check on a signed physical iPhone with both appearances, notifications allowed and denied, and Live Activities enabled and disabled. Verify pause, resume and early finish cancel outstanding cues. Check the exported workout in Health with a voluntary test session.
+
+### Copy earlier site workouts
+
+In the website, choose **Progress → Export** and save the JSON file to Files. In **Train → Training record → Import site history**, select that file. This is a one-time copy. Reimporting skips IDs already saved locally. Imported sessions contribute to charts and leave both rotations unchanged. The export contains workout dates rather than precise start times. It does not include paused timers or all default preferences.

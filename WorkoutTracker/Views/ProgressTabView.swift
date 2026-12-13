@@ -35,6 +35,11 @@ struct ProgressTabView: View {
                 }
             }
             .navigationTitle("Progress")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink { GuidedMetrics() } label: { Label("Guided progress", systemImage: "figure.run") }
+                }
+            }
             .navigationDestination(for: ExerciseSeries.self) { ExerciseProgressView(series: $0) }
         }
     }

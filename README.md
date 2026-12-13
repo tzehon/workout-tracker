@@ -12,6 +12,12 @@ A personal iOS app for a gymnastic-rings program that alternates two weeks:
 …then repeats. The program comes from the Notion page **Training / Week 1**, and Flexibility 1/2
 from Day A/B of the flexibility table in **Training / Press**.
 
+## Rings & Running
+
+The **Train** tab adds an independent guided plan. Choose three 30-minute weekday sessions and a 60-minute weekend session, with alternating A/B progressions. Preview 82 exercises, set ring marks, use the timer and review your reps or seconds. Guided sessions share History and Progress with the original programme.
+
+Plans and logs stay on the phone. Videos stream on demand. See [guided setup](docs/setup.md#guided-training-on-iphone) for the optional Lock Screen timer, notification alerts and Apple Health export.
+
 ## Features
 
 - **Today**: shows which week you're on, what's done, and what's up next. A week only ends

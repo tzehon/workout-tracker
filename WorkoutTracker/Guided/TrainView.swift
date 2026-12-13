@@ -1,6 +1,7 @@
 import Charts
 import SwiftData
 import SwiftUI
+import UniformTypeIdentifiers
 
 enum GuideCache {
     static let testing = CommandLine.arguments.contains("-UITestReset")
@@ -28,6 +29,9 @@ struct TrainView: View {
     @State private var selected: GuideInterval?
     @State private var options = false
     @State private var discard = false
+    @State private var importing = false
+    @State private var report = ""
+    @Environment(\.modelContext) private var context
 
     private var current: Int { GuidedHistory.currentWeek(sessions) }
     private var week: Int { previewWeek ?? current }
@@ -54,6 +58,8 @@ struct TrainView: View {
                     variants
                     breakdown(workout)
                     Section("Training record") {
+                        Button("Import site history", systemImage: "square.and.arrow.down") { importing = true }
+                        if !report.isEmpty { Text(report).font(.footnote) }
                         NavigationLink("Distance & pancake reach") { GuidedMetrics() }
                         NavigationLink("Exercise videos") { GuideDirectory(preferences: $preferences) }
                     }
@@ -62,6 +68,15 @@ struct TrainView: View {
                 }
             }
             .navigationTitle("Train")
+            .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
+                do {
+                    let url = try result.get()
+                    let access = url.startAccessingSecurityScopedResource()
+                    defer { if access { url.stopAccessingSecurityScopedResource() } }
+                    let count = try SiteHistory.restore(Data(contentsOf: url), in: context.container)
+                    report = "Imported " + plural(count, "session") + " without changing your rotation."
+                } catch { report = error.localizedDescription }
+            }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Videos", systemImage: "play.rectangle") { options = true }
