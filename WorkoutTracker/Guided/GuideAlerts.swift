@@ -8,6 +8,35 @@ enum GuideAlerts {
     static let identifiers = (0..<60).map { "rings.interval.\($0)" }
     private static var queue: Task<Void, Never>?
 
+    private static var liveTask: Task<Void, Never>?
+
+    // Keep the non-Sendable Activity handles on the same executor as their
+    // asynchronous SDK calls. Only the immutable timer snapshot crosses over.
+    @concurrent
+    private nonisolated static func publish(_ state: GuideActivity.ContentState?, title: String) async {
+        let activities = Activity<GuideActivity>.activities
+        guard let state else {
+            for activity in activities {
+                await activity.end(nil, dismissalPolicy: .immediate)
+            }
+            return
+        }
+        let content = ActivityContent(state: state, staleDate: state.end)
+        if let activity = activities.first(where: { $0.activityState == .active || $0.activityState == .stale }) {
+            await activity.update(content)
+        } else {
+            _ = try? Activity.request(attributes: GuideActivity(title: title), content: content, pushType: nil)
+        }
+    }
+
+    private static func enqueue(_ state: GuideActivity.ContentState?, title: String = "") {
+        let previous = liveTask
+        liveTask = Task {
+            await previous?.value
+            await publish(state, title: title)
+        }
+    }
+
     static func ask() async -> Bool {
         (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
     }
@@ -15,9 +44,7 @@ enum GuideAlerts {
     static func stop() {
         queue?.cancel()
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: identifiers)
-        for activity in Activity<GuideActivity>.activities {
-            Task { await activity.end(nil, dismissalPolicy: .immediate) }
-        }
+        enqueue(nil)
     }
 
     static func sync(_ run: GuidedRun, preferences: GuidePreferences) {
@@ -33,12 +60,7 @@ enum GuideAlerts {
             let end = now.addingTimeInterval(first)
             let state = GuideActivity.ContentState(move: catalog.move(item.move)?.name ?? "Rest", next: nextName,
                                                    start: now, end: end, finish: finish)
-            let content = ActivityContent(state: state, staleDate: end)
-            if let activity = Activity<GuideActivity>.activities.first(where: { $0.activityState == .active || $0.activityState == .stale }) {
-                Task { await activity.update(content) }
-            } else {
-                _ = try? Activity.request(attributes: GuideActivity(title: run.title), content: content, pushType: nil)
-            }
+            enqueue(state, title: run.title)
         }
         queue?.cancel()
         let center = UNUserNotificationCenter.current()
