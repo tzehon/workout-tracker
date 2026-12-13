@@ -132,6 +132,7 @@ final class ExerciseTemplate {
 /// The prescription fields are defaults, copied when the exercise is added to a workout or session.
 @Model
 final class LibraryExercise {
+    var guideKey: String?
     var id: UUID = UUID()
     var name: String = ""
     var unitRaw: String = MeasureUnit.reps.rawValue
@@ -190,6 +191,15 @@ final class LibraryExercise {
 /// so later program edits never rewrite history.
 @Model
 final class WorkoutSession {
+    // Historical guided slot only. The current guided week is derived from finished sessions.
+    var guidedWeek: Int?
+    var guidedDay: Int?
+    var guidedComplete: Bool = false
+    var guidedDuration: Int?
+    var kilometres: Double?
+    var reachCM: Double?
+    var healthSaved: Bool = false
+
     var id: UUID = UUID()
     var templateID: UUID?
     var templateName: String = ""
