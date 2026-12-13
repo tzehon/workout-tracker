@@ -62,6 +62,7 @@ private struct HistoryRow: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
+            if session.guidedWeek != nil { Pill(text: session.guidedComplete ? "Guided" : "Partial", color: .teal) }
             Text(session.startedAt.longDate).font(.subheadline).foregroundStyle(.secondary)
         }
     }

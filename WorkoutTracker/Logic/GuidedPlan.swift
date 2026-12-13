@@ -225,7 +225,7 @@ struct GuidedRun: Codable, Identifiable {
     func mark(_ move: GuideMove) -> String { marks[move.id] ?? move.setting }
 }
 
-struct GuidePreferences: Codable {
+struct GuidePreferences: Codable, Equatable {
     var choices: [String: String] = [:]
     var marks: [String: String] = [:]
     var modes: [Int: String] = [:]
