@@ -14,7 +14,7 @@ enum GuidedHistory {
     }
 
     static func previous(_ move: GuideMove, sessions: [WorkoutSession], library: [LibraryExercise]) -> [PastPerformance] {
-        let id = library.first { $0.guideKey == move.id }?.id
+        let id = move.sourceID ?? library.first { $0.guideKey == move.id }?.id
         return sessions.filter(\.isFinished).sorted { $0.startedAt > $1.startedAt }.compactMap { log in
             guard let row = log.exercises.first(where: { exercise in
                 exercise.unit == move.unit && !exercise.loggedValues.isEmpty &&
@@ -46,29 +46,40 @@ enum GuidedHistory {
         log.note = run.note
         context.insert(log)
         for (order, key) in run.loggedIDs.enumerated() {
-            guard let move = GuideCatalog.shared.move(key) else { continue }
+            guard let move = run.strength.first(where: { $0.move == key })?.resolved else { continue }
             let rows = run.strength.filter { $0.move == key }
-            let linked = library.first { $0.guideKey == key } ?? library.first {
-                $0.guideKey == nil && $0.name.caseInsensitiveCompare(move.library) == .orderedSame
-                    && $0.unit == move.unit && $0.perSide == move.side
+            let linked: LibraryExercise?
+            if let source = move.sourceID {
+                linked = library.first { $0.id == source }
+            } else {
+                linked = library.first { $0.guideKey == key } ?? library.first {
+                    $0.guideKey == nil && $0.name.caseInsensitiveCompare(move.library) == .orderedSame
+                        && $0.unit == move.unit && $0.perSide == move.side
+                }
             }
             let entry = linked ?? LibraryExercise(name: move.library, unit: move.unit, perSide: move.side)
             if linked == nil {
+                if let source = move.sourceID { entry.id = source }
                 entry.targetText = move.target
                 entry.tempo = move.tempo
                 entry.cue = move.cue
                 entry.ringSetting = run.mark(move)
                 context.insert(entry)
             }
-            entry.guideKey = key
+            if move.sourceID == nil { entry.guideKey = key }
             let item = SessionExercise(library: entry, order: order)
+            if move.sourceID != nil {
+                item.name = move.name
+                item.unitRaw = move.unit.rawValue
+                item.perSide = move.side
+            }
             item.tempo = move.tempo
             item.targetText = move.target
             item.setsText = String(rows.count)
             item.ringSetting = run.mark(move)
             item.cue = move.cue
             item.note = run.notes[key] ?? ""
-            item.restText = ""
+            item.restText = move.libraryRest ?? ""
             item.session = log
             log.exercises.append(item)
             for (i, slot) in rows.enumerated() {

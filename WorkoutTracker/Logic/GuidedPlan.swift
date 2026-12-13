@@ -6,8 +6,27 @@ struct GuideMove: Codable, Identifiable {
     let seconds, side: Bool
     let ladder, swaps: [String]
 
+    var sourceID: UUID?
+    var libraryRest: String?
+    var loggable: Bool { sourceID != nil || !target.isEmpty }
+
+    // Copy the prescription for a draft. Library edits take effect on the next workout.
+    static func snapshot(_ entry: LibraryExercise) -> GuideMove {
+        let linked = entry.guideKey.flatMap { GuideCatalog.shared.move($0) }
+        return GuideMove(id: entry.id.uuidString, name: entry.name, library: entry.name, cue: entry.cue,
+                         video: linked?.video ?? "", group: "Library", target: entry.targetText,
+                         tempo: entry.tempo, setting: entry.ringSetting,
+                         height: linked?.height ?? (entry.ringSetting.isEmpty ? "" : "Personal strap mark"),
+                         start: linked?.start ?? 0, seconds: entry.unit == .seconds, side: entry.perSide,
+                         ladder: [], swaps: [], sourceID: entry.id, libraryRest: entry.restText)
+    }
+
     var unit: MeasureUnit { seconds ? .seconds : .reps }
     var prescription: String {
+        if sourceID != nil {
+            if target.isEmpty { return unit.label + (side ? " per side" : "") }
+            return Format.prescription(sets: "", target: target, unit: unit, perSide: side)
+        }
         if target.isEmpty { return "Timed" }
         return target + (seconds ? " sec" : side ? " per side" : " reps")
     }
@@ -57,6 +76,8 @@ struct GuideInterval: Codable, Identifiable {
     let round, rounds: Int
     let step: GuideStep
     var move: String
+    var custom: GuideMove?
+    var resolved: GuideMove? { custom ?? GuideCatalog.shared.move(move) }
 }
 
 struct GuidePlan: Codable {
@@ -65,16 +86,18 @@ struct GuidePlan: Codable {
     let blocks: [GuideBlock]
     var duration: Int { blocks.reduce(0) { $0 + $1.duration } }
 
-    func timeline(choices: [String: String] = [:]) -> [GuideInterval] {
+    func timeline(choices: [String: String] = [:], library: [LibraryExercise] = []) -> [GuideInterval] {
         var items: [GuideInterval] = []
         for block in blocks {
             for round in 1...block.rounds {
                 for step in block.steps {
                     let choice = choices[step.base] ?? step.base
                     let valid = GuideCatalog.shared.move(step.base)?.swaps.contains(choice) == true
+                    let custom = !step.fixed && step.base != "rest"
+                        ? library.first(where: { $0.id.uuidString == choice }).map { GuideMove.snapshot($0) } : nil
                     items.append(GuideInterval(id: items.count, block: block.name, round: round,
                                                rounds: block.rounds, step: step,
-                                               move: !step.fixed && valid ? choice : step.base))
+                                               move: custom?.id ?? (!step.fixed && valid ? choice : step.base), custom: custom))
                 }
             }
         }
@@ -157,13 +180,13 @@ struct GuidedRun: Codable, Identifiable {
     var finished: Bool { index >= intervals.count }
     var current: GuideInterval? { finished ? nil : intervals[index] }
 
-    init(plan: GuidePlan, day: Int, week: Int, preferences: GuidePreferences, now: Date = .now, id: UUID = UUID()) {
+    init(plan: GuidePlan, day: Int, week: Int, preferences: GuidePreferences, library: [LibraryExercise] = [], now: Date = .now, id: UUID = UUID()) {
         self.id = id
         self.day = day
         self.week = week
         title = plan.name
         gym = plan.gym
-        intervals = plan.timeline(choices: preferences.choices)
+        intervals = plan.timeline(choices: preferences.choices, library: library)
         remaining = TimeInterval(intervals.first?.step.seconds ?? 0)
         started = now
         marks = preferences.marks
@@ -207,15 +230,22 @@ struct GuidedRun: Codable, Identifiable {
     }
 
     mutating func change(base: String, to id: String) {
-        guard GuideCatalog.shared.move(base)?.swaps.contains(id) == true else { return }
+        guard let move = GuideCatalog.shared.move(id) else { return }
+        change(base: base, to: move)
+    }
+
+    mutating func change(base: String, to move: GuideMove) {
+        guard let original = GuideCatalog.shared.move(base),
+              move.sourceID != nil || original.swaps.contains(move.id) || move.id == base else { return }
         for i in intervals.indices where i >= index && sets[i] == nil &&
             !intervals[i].step.fixed && intervals[i].step.base == base {
-            intervals[i].move = id
+            intervals[i].move = move.id
+            intervals[i].custom = move.sourceID == nil ? nil : move
         }
     }
 
     var strength: [GuideInterval] {
-        intervals.filter { !$0.step.fixed && GuideCatalog.shared.move($0.move)?.target.isEmpty == false }
+        intervals.filter { !$0.step.fixed && $0.resolved?.loggable == true }
     }
     var loggedIDs: [String] {
         var ids: [String] = []

@@ -50,3 +50,5 @@ open WorkoutTracker.xcodeproj
 
 See [docs/setup.md](docs/setup.md) for running on your iPhone, and
 [docs/architecture.md](docs/architecture.md) for how it works.
+
+Guided sessions support the full exercise library. Find native backups under **Today → ⋯ → Backup & Restore**. See [backup and recovery](docs/setup.md#personal-exercises-and-full-backups) before replacing data.

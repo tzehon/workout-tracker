@@ -1,4 +1,5 @@
 import SafariServices
+import SwiftData
 import SwiftUI
 
 struct MoveSetup: View {
@@ -62,25 +63,33 @@ struct GuideDirectory: View {
 struct MoveGuide: View {
     let item: GuideInterval
     @Binding var preferences: GuidePreferences
-    var apply: ((String, String) -> Void)?
+    var apply: ((GuideMove, String) -> Void)?
     @Environment(\.dismiss) private var dismiss
-    @State private var choice: String?
+    @Environment(\.modelContext) private var context
+    @State private var choice: GuideMove?
+    @State private var picking = false
+    @State private var problem = ""
     @State private var video: GuideMove?
     private let catalog = GuideCatalog.shared
 
     var body: some View {
         NavigationStack {
-            if let base = catalog.move(item.step.base), let move = catalog.move(choice ?? item.move) {
+            if let base = catalog.move(item.step.base), let move = choice ?? item.resolved {
                 List {
                     Section {
                         Text(move.name).font(.title2.bold()).accessibilityIdentifier("demoTitle")
                         Text(move.cue)
                         Text(move.prescription).fontWeight(.semibold)
-                        Button("Watch demonstration", systemImage: "play.rectangle.fill") {
-                            video = move
-                        }.accessibilityIdentifier("watchDemo")
-                        Link("Open on YouTube", destination: move.demo)
-                    } footer: { Text("Video playback requires an internet connection.") }
+                        if !move.video.isEmpty {
+                            Button("Watch demonstration", systemImage: "play.rectangle.fill") {
+                                video = move
+                            }.accessibilityIdentifier("watchDemo")
+                            Link("Open on YouTube", destination: move.demo)
+                        }
+                    } footer: {
+                        Text(move.video.isEmpty ? "No video is linked to this library entry." : "Video playback requires an internet connection.")
+                    }
+                    if !item.step.fixed { swaps(base, move) }
                     if !move.height.isEmpty {
                         Section {
                             Text(move.height)
@@ -105,7 +114,7 @@ struct MoveGuide: View {
                             ForEach(base.ladder, id: \.self) { key in
                                 if let option = catalog.move(key) {
                                     Button {
-                                        choice = key
+                                        choice = option
                                     } label: {
                                         HStack {
                                             Text(option.name)
@@ -117,35 +126,52 @@ struct MoveGuide: View {
                             }
                         }
                     }
-                    if !item.step.fixed && base.swaps.count > 1 {
-                        Section {
-                            Picker("Swap exercise", selection: Binding(get: { move.id }, set: { choice = $0 })) {
-                                ForEach(base.swaps, id: \.self) { id in
-                                    Text(catalog.move(id)?.name ?? id).tag(id)
-                                }
-                            }
-                            if let apply {
-                                Button("This session only") {
-                                    apply(move.id, preferences.marks[move.id] ?? move.setting)
-                                    dismiss()
-                                }.accessibilityIdentifier("guideSwapOnce")
-                            }
-                            Button("Use in plan") {
-                                preferences.choices[base.id] = move.id
-                                apply?(move.id, preferences.marks[move.id] ?? move.setting)
-                                dismiss()
-                            }.accessibilityIdentifier("guideSwapPlan")
-                        } footer: {
-                            Text("Changes unlogged sets of " + base.name + ". The timer stays the same. Ring marks are remembered per exercise.")
-                        }
-                    }
                 }
                 .keyboardDismissButton()
                 .navigationTitle("Exercise guide")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+                .sheet(isPresented: $picking) {
+                    LibraryPicker(title: "Choose exercise") { entry in
+                        do {
+                            try context.save()
+                            choice = GuideMove.snapshot(entry)
+                            problem = ""
+                        } catch { problem = error.localizedDescription }
+                    }
+                }
                 .sheet(item: $video) { DemoBrowser(url: $0.demo).ignoresSafeArea() }
             }
+        }
+    }
+
+    private func swaps(_ base: GuideMove, _ move: GuideMove) -> some View {
+        Section {
+            Button("Choose from library", systemImage: "books.vertical") { picking = true }
+                .accessibilityIdentifier("guideLibrary")
+            if !problem.isEmpty { Text(problem).foregroundStyle(.red) }
+            if move.sourceID != nil {
+                Button("Return to " + base.name) { choice = base }
+            } else if base.swaps.count > 1 {
+                Picker("Swap exercise", selection: Binding(get: { move.id }, set: { choice = catalog.move($0) })) {
+                    ForEach(base.swaps, id: \.self) { id in
+                        Text(catalog.move(id)?.name ?? id).tag(id)
+                    }
+                }
+            }
+            if let apply {
+                Button("This session only") {
+                    apply(move, preferences.marks[move.id] ?? move.setting)
+                    dismiss()
+                }.accessibilityIdentifier("guideSwapOnce")
+            }
+            Button("Use in plan") {
+                preferences.choices[base.id] = move.id
+                apply?(move, preferences.marks[move.id] ?? move.setting)
+                dismiss()
+            }.accessibilityIdentifier("guideSwapPlan")
+        } footer: {
+            Text("Replace unlogged sets of " + base.name + ". The timer stays the same. Use in plan also updates future workouts.")
         }
     }
 }

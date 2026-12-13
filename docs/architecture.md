@@ -294,3 +294,20 @@ flowchart TD
 - `GuidedPlanTests` checks resources, time budgets, session recovery, programme isolation and progression. `GuidedTrainingUITests` covers the native timer and partial-session path.
 
 The optional file importer uses a separate ModelContext with autosave disabled. It only saves after validating the batch. The UUID from each site row prevents repeated imports, and imported sessions never advance either programme.
+
+### Library swaps and data continuity
+
+A guided library choice stores the library UUID. Train snapshots that entry into the current interval and matching future unlogged intervals. Logging reuses its library ID for Progress. Changes to the library are picked up for new workouts. A missing saved choice falls back to the programmed movement.
+
+```mermaid
+flowchart TD
+    DB[Seven SwiftData models] --> File[Versioned backup]
+    Preferences[Appearance, timer and settings] --> File
+    File --> Check[Checksum and relationship checks]
+    Check --> Preview[Review and confirm]
+    Preview --> Undo[Protected local undo file]
+    Undo --> Save[Save replacement in a separate context]
+    Save --> Reload[Apply settings and rebuild tabs]
+```
+
+BackupRows preserves scalar fields, soft links and parent UUIDs. Keep prior formats readable when changing schemas. OriginalStore freezes the model layout at 91cc88f for the disk upgrade test. The test reopens the same file with the current schema and runs launch preparation before checking notes, IDs, set values and progress.

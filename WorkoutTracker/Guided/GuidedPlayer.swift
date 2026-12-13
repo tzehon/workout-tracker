@@ -28,7 +28,7 @@ struct GuidedPlayer: View {
     private var upcoming: String {
         guard run.index + 1 < run.intervals.count else { return "Review workout" }
         let item = run.intervals[run.index + 1]
-        let name = catalog.move(item.move)?.name ?? "Rest"
+        let name = item.resolved?.name ?? "Rest"
         return name + " · " + GuideCache.time(item.step.seconds)
     }
 
@@ -42,13 +42,13 @@ struct GuidedPlayer: View {
                         VStack(spacing: 18) {
                             ProgressView(value: Double(run.index), total: Double(run.intervals.count)).tint(.teal)
                             Text("\(item.block) · \(item.round) of \(item.rounds)").foregroundStyle(.secondary)
-                            if let move = catalog.move(item.move) {
+                            if let move = item.resolved {
                                 movement(item, move)
                             } else {
                                 Text("Rest").font(.largeTitle.bold())
                                 dial(item)
                                 if run.index + 1 < run.intervals.count,
-                                   let next = catalog.move(run.intervals[run.index+1].move), !next.height.isEmpty {
+                                   let next = run.intervals[run.index+1].resolved, !next.height.isEmpty {
                                     Text("Set up for " + next.name)
                                     MoveSetup(move: next, mark: run.mark(next))
                                 }
@@ -80,9 +80,9 @@ struct GuidedPlayer: View {
                 }
             }
             .sheet(item: $guide) { item in
-                MoveGuide(item: item, preferences: $preferences) { key, height in
-                    run.change(base: item.step.base, to: key)
-                    run.marks[key] = height
+                MoveGuide(item: item, preferences: $preferences) { move, height in
+                    run.change(base: item.step.base, to: move)
+                    run.marks[move.id] = height
                     persist()
                 }
             }
@@ -120,11 +120,11 @@ struct GuidedPlayer: View {
             Text(move.name).font(.system(.title, design: .rounded, weight: .bold))
                 .accessibilityIdentifier("guideCurrentMove")
             if !item.step.note.isEmpty { Text(item.step.note).font(.subheadline) }
-            if !move.target.isEmpty && !item.step.fixed { Text(move.prescription).font(.headline) }
+            if move.loggable && !item.step.fixed { Text(move.prescription).font(.headline) }
             MoveSetup(move: move, mark: run.mark(move))
             dial(item)
-            if !move.target.isEmpty && !item.step.fixed { setControls(item, move) }
-            Button("Video & variations", systemImage: "play.circle") { pause(); guide = item }
+            if move.loggable && !item.step.fixed { setControls(item, move) }
+            Button(move.video.isEmpty ? "Exercise & swaps" : "Video & variations", systemImage: "play.circle") { pause(); guide = item }
                 .accessibilityIdentifier("guideVideo")
             Text(move.cue).font(.subheadline).foregroundStyle(.secondary)
         }
@@ -250,7 +250,7 @@ struct GuideReview: View {
                 TextField("Workout notes", text: $run.note, axis: .vertical)
             }
             ForEach(run.loggedIDs, id: \.self) { id in
-                if let move = GuideCatalog.shared.move(id) { fields(move) }
+                if let move = run.strength.first(where: { $0.move == id })?.resolved { fields(move) }
             }
         }
         .keyboardDismissButton()

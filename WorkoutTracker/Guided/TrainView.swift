@@ -20,6 +20,7 @@ enum GuideCache {
 }
 
 struct TrainView: View {
+    @Query private var library: [LibraryExercise]
     @Query private var sessions: [WorkoutSession]
     @State private var preferences = GuideCache.load("preferences", as: GuidePreferences.self) ?? GuidePreferences()
     @State private var draft = GuideCache.load("session", as: GuidedRun.self)
@@ -130,7 +131,7 @@ struct TrainView: View {
                 }.font(.subheadline)
                 if draft == nil {
                     Button {
-                        let run = GuidedRun(plan: plan, day: day, week: week, preferences: preferences)
+                        let run = GuidedRun(plan: plan, day: day, week: week, preferences: preferences, library: library)
                         presented = run
                     } label: {
                         Label("Start workout", systemImage: "play.fill").frame(maxWidth: .infinity)
@@ -194,17 +195,17 @@ struct TrainView: View {
     }
 
     private func breakdown(_ plan: GuidePlan) -> some View {
-        let items = plan.timeline(choices: preferences.choices)
+        let items = plan.timeline(choices: preferences.choices, library: library)
         return ForEach(plan.blocks, id: \.name) { block in
             Section {
                 ForEach(items.filter { $0.block == block.name && $0.round == 1 }) { item in
-                    if let move = GuideCatalog.shared.move(item.move) {
+                    if let move = item.resolved {
                         Button { selected = item } label: {
                             HStack {
                                 Image(systemName: "play.circle").font(.title3)
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(move.name).fontWeight(.medium)
-                                    Text(item.step.fixed || move.target.isEmpty ? item.step.note : move.prescription)
+                                    Text(item.step.fixed || !move.loggable ? item.step.note : move.prescription)
                                         .font(.caption).foregroundStyle(.secondary)
                                     MoveSetup(move: move, mark: preferences.marks[move.id] ?? move.setting)
                                 }

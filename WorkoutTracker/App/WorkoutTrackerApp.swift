@@ -32,16 +32,28 @@ struct WorkoutTrackerApp: App {
 }
 
 struct RootView: View {
+    @State private var backup = false
     @AppStorage(AppAppearance.storageKey) private var appearance: AppAppearance = .system
 
     var body: some View {
+        // Remove all model-backed navigation paths before any restore can delete rows.
+        Group {
+            if backup {
+                BackupView { backup = false }
+            } else {
+                tabs
+            }
+        }
+        .preferredColorScheme(appearance.colorScheme)
+    }
+
+    private var tabs: some View {
         TabView {
-            Tab("Today", systemImage: "figure.strengthtraining.traditional") { TodayView() }
+            Tab("Today", systemImage: "figure.strengthtraining.traditional") { TodayView { backup = true } }
             Tab("Train", systemImage: "timer") { TrainView() }
             Tab("History", systemImage: "clock.arrow.circlepath") { HistoryView() }
             Tab("Progress", systemImage: "chart.xyaxis.line") { ProgressTabView() }
             Tab("Program", systemImage: "list.bullet.rectangle") { ProgramView() }
         }
-        .preferredColorScheme(appearance.colorScheme)
     }
 }

@@ -108,3 +108,13 @@ Before shipping, check on a signed physical iPhone with both appearances, notifi
 ### Copy earlier site workouts
 
 In the website, choose **Progress → Export** and save the JSON file to Files. In **Train → Training record → Import site history**, select that file. This is a one-time copy. Reimporting skips IDs already saved locally. Imported sessions contribute to charts and leave both rotations unchanged. The export contains workout dates rather than precise start times. It does not include paused timers or all default preferences.
+
+### Personal exercises and full backups
+
+From Train, tap a movement or open **Video & variations** during a timer. **Choose from library** searches your entire library and can create a new entry. Choose **This session only** while training, or **Use in plan** to remember it for future workouts. Fixed preparation steps and rests stay fixed. A custom entry can have no linked video. The workout keeps its interval lengths and previously logged sets.
+
+Use **Today → ⋯ → Backup & Restore → Save backup to Files** for the full native archive. Save the unencrypted JSON somewhere private. The app retains no external copy. Keep an independent copy before changing phones or deleting the app.
+
+**Choose backup** checks the file and previews the date, programme, library, session and set counts. Confirming replaces local records and settings, including unfinished workouts and the saved guided timer. The app keeps one protected local undo file under **Review pre-restore copy** until the next replacement. A restore never writes to Apple Health. Device permissions are separate. Website training-log.json files still go through Train and only add history.
+
+Before release, update a device with an existing installation in place and compare its notes, logged sets and charts. The simulator migration test uses representative data written by the previous schema. The backup UI is available after installing this version.
