@@ -1,0 +1,237 @@
+import Foundation
+
+struct GuideMove: Codable, Identifiable {
+    let id, name, library, cue, video, group, target, tempo, setting, height: String
+    let start: Int
+    let seconds, side: Bool
+    let ladder, swaps: [String]
+
+    var unit: MeasureUnit { seconds ? .seconds : .reps }
+    var prescription: String {
+        if target.isEmpty { return "Timed" }
+        return target + (seconds ? " sec" : side ? " per side" : " reps")
+    }
+
+    var demo: URL {
+        var parts = URLComponents(string: "https://www.youtube.com/watch")!
+        parts.queryItems = [URLQueryItem(name: "v", value: video)]
+        if start > 0 { parts.queryItems?.append(URLQueryItem(name: "t", value: "\(start)s")) }
+        return parts.url!
+    }
+
+    func progression(after recent: [PastPerformance], sets: Int, mark: String) -> String? {
+        guard sets > 0, let i = ladder.firstIndex(of: id), i + 1 < ladder.count,
+              let high = Int(target.split(separator: "–").last ?? ""),
+              recent.count >= 2, recent.prefix(2).allSatisfy({ result in
+                  result.unit == unit && (height.isEmpty || result.ringSetting == mark)
+                      && result.values.count >= sets && result.values.allSatisfy { $0 >= high }
+              }) else { return nil }
+        return ladder[i+1]
+    }
+}
+
+struct GuideStep: Codable {
+    let base: String
+    let seconds: Int
+    let note: String
+    let fixed: Bool
+
+    init(_ base: String, _ seconds: Int, note: String = "", fixed: Bool = false) {
+        self.base = base
+        self.seconds = seconds
+        self.note = note
+        self.fixed = fixed
+    }
+}
+
+struct GuideBlock: Codable {
+    let name: String
+    let rounds: Int
+    let steps: [GuideStep]
+    var duration: Int { rounds * steps.reduce(0) { $0 + $1.seconds } }
+}
+
+struct GuideInterval: Codable, Identifiable {
+    let id: Int
+    let block: String
+    let round, rounds: Int
+    let step: GuideStep
+    var move: String
+}
+
+struct GuidePlan: Codable {
+    let name: String
+    let gym: Bool
+    let blocks: [GuideBlock]
+    var duration: Int { blocks.reduce(0) { $0 + $1.duration } }
+
+    func timeline(choices: [String: String] = [:]) -> [GuideInterval] {
+        var items: [GuideInterval] = []
+        for block in blocks {
+            for round in 1...block.rounds {
+                for step in block.steps {
+                    let choice = choices[step.base] ?? step.base
+                    let valid = GuideCatalog.shared.move(step.base)?.swaps.contains(choice) == true
+                    items.append(GuideInterval(id: items.count, block: block.name, round: round,
+                                               rounds: block.rounds, step: step,
+                                               move: !step.fixed && valid ? choice : step.base))
+                }
+            }
+        }
+        return items
+    }
+}
+
+struct GuideCatalog: Decodable {
+    let moves: [GuideMove]
+    let plans: [String: GuidePlan]
+
+    static let shared: GuideCatalog = {
+        guard let url = Bundle.main.url(forResource: "GuidedPlan", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let catalog = try? JSONDecoder().decode(GuideCatalog.self, from: data) else {
+            return GuideCatalog(moves: [], plans: [:])
+        }
+        return catalog
+    }()
+    static let days = ["Monday", "Wednesday", "Friday", "Sunday"]
+    func move(_ id: String) -> GuideMove? { moves.first { $0.id == id } }
+
+    // The site schedules are bundled. The optional accessory split trades minutes,
+    // never adds them, keeping each session in a single location.
+    func plan(week: Int, day: Int, mode: String) -> GuidePlan? {
+        let a = !week.isMultiple(of: 2)
+        let key = "\(a ? 1 : 2)-\(day)-"
+        guard let main = plans[key + "standard"] else { return nil }
+        guard mode == "balanced" else { return plans[key + mode] ?? main }
+        if day == 3 {
+            return GuidePlan(name: main.name, gym: true, blocks: [
+                main.blocks[0], GuideBlock(name: "Steady cardio", rounds: 1, steps: [GuideStep("jog", 2100)]),
+                main.blocks[2], GuideBlock(name: "Pancake mobility", rounds: 3, steps: main.blocks[3].steps)
+            ])
+        }
+        var blocks = [GuideBlock(name: "Warm-up", rounds: 1, steps: [
+            GuideStep("march", 60), GuideStep("circles", 30), GuideStep("squat", 30),
+            GuideStep("easyrow", 30, fixed: true), GuideStep("incline", 30, fixed: true)
+        ]), main.blocks[1]]
+        if day == 2 { blocks.append(main.blocks[2]) }
+        let accessory = (a ? ["tricep","curl","rollout"] : ["fly","facepull","calf"])[day]
+        let extra = GuideBlock(name: "Accessory", rounds: 2,
+                               steps: [GuideStep(accessory, 60), GuideStep("rest", 60, fixed: true)])
+        if day == 1 {
+            blocks += [extra, main.blocks[2],
+                       GuideBlock(name: "Cardio intervals", rounds: 5, steps: [
+                        GuideStep("fast", 30), GuideStep("climber", 30), GuideStep("march", 60)
+                       ]), GuideBlock(name: "Cool-down", rounds: 1, steps: [GuideStep("march", 60)])]
+        } else {
+            let legs = main.blocks[main.blocks.count - 2]
+            blocks += [extra, GuideBlock(name: "Single-leg strength", rounds: 2,
+                                          steps: Array(legs.steps.prefix(2)) + [GuideStep("rest", 210 - legs.steps[0].seconds - legs.steps[1].seconds, fixed: true)]),
+                       GuideBlock(name: "Pancake mobility", rounds: 1, steps: [
+                        GuideStep("rock", 30, note: "Left leg out"), GuideStep("rock", 30, note: "Right leg out"),
+                        GuideStep("hinge", 30), GuideStep(a ? "compression" : "straddle", 30),
+                        GuideStep("fold", 45), GuideStep("tall", 15), GuideStep("fold", 45), GuideStep("tall", 15)
+                       ])]
+        }
+        return GuidePlan(name: main.name, gym: false, blocks: blocks)
+    }
+}
+
+struct GuidedRun: Codable, Identifiable {
+    let id: UUID
+    let week, day: Int
+    let title: String
+    let gym: Bool
+    var intervals: [GuideInterval]
+    var index = 0
+    var elapsed: TimeInterval = 0
+    var began: Date?
+    var remaining: TimeInterval
+    var started: Date
+    var sets: [Int: Int] = [:]
+    var marks: [String: String]
+    var notes: [String: String] = [:]
+    var note = ""
+    var km = ""
+    var reach = ""
+    var finished: Bool { index >= intervals.count }
+    var current: GuideInterval? { finished ? nil : intervals[index] }
+
+    init(plan: GuidePlan, day: Int, week: Int, preferences: GuidePreferences, now: Date = .now) {
+        id = UUID()
+        self.day = day
+        self.week = week
+        title = plan.name
+        gym = plan.gym
+        intervals = plan.timeline(choices: preferences.choices)
+        remaining = TimeInterval(intervals.first?.step.seconds ?? 0)
+        started = now
+        marks = preferences.marks
+    }
+
+    func timeLeft(_ now: Date) -> TimeInterval {
+        max(0, remaining - max(0, now.timeIntervalSince(began ?? now)))
+    }
+
+    mutating func resume(at now: Date) {
+        guard began == nil, !finished else { return }
+        began = now
+    }
+
+    // Account for every elapsed interval, including time spent suspended.
+    mutating func catchUp(at now: Date) {
+        guard let start = began else { return }
+        var delta = max(0, now.timeIntervalSince(start))
+        while !finished && delta >= remaining {
+            elapsed += remaining
+            delta -= remaining
+            index += 1
+            remaining = TimeInterval(current?.step.seconds ?? 0)
+        }
+        if finished { began = nil; return }
+        remaining -= delta
+        elapsed += delta
+        began = now
+    }
+
+    mutating func pause(at now: Date) {
+        catchUp(at: now)
+        began = nil
+    }
+
+    mutating func skip(_ direction: Int, at now: Date) {
+        catchUp(at: now)
+        index = max(0, min(intervals.count, index + direction))
+        remaining = TimeInterval(current?.step.seconds ?? 0)
+        if finished { began = nil }
+    }
+
+    mutating func change(base: String, to id: String) {
+        guard GuideCatalog.shared.move(base)?.swaps.contains(id) == true else { return }
+        for i in intervals.indices where i >= index && sets[i] == nil &&
+            !intervals[i].step.fixed && intervals[i].step.base == base {
+            intervals[i].move = id
+        }
+    }
+
+    var strength: [GuideInterval] {
+        intervals.filter { !$0.step.fixed && GuideCatalog.shared.move($0.move)?.target.isEmpty == false }
+    }
+    var loggedIDs: [String] {
+        var ids: [String] = []
+        for item in strength where !ids.contains(item.move) { ids.append(item.move) }
+        return ids
+    }
+    func mark(_ move: GuideMove) -> String { marks[move.id] ?? move.setting }
+}
+
+struct GuidePreferences: Codable {
+    var choices: [String: String] = [:]
+    var marks: [String: String] = [:]
+    var modes: [Int: String] = [:]
+    var sound = true
+    var reminders = false
+    var live = false
+    var balanced = false
+    func mode(_ day: Int) -> String { modes[day] ?? (balanced ? "balanced" : "standard") }
+}
