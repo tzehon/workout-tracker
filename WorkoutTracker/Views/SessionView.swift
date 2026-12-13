@@ -18,6 +18,7 @@ struct SessionView: View {
 
     var body: some View {
         List {
+            if session.guidedWeek != nil { GuidedDetails(session: session) }
             if session.isImported {
                 Section {
                     Label("Imported from the Progression column in Notion.", systemImage: "square.and.arrow.down")

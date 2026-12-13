@@ -37,6 +37,7 @@ struct RootView: View {
     var body: some View {
         TabView {
             Tab("Today", systemImage: "figure.strengthtraining.traditional") { TodayView() }
+            Tab("Train", systemImage: "timer") { TrainView() }
             Tab("History", systemImage: "clock.arrow.circlepath") { HistoryView() }
             Tab("Progress", systemImage: "chart.xyaxis.line") { ProgressTabView() }
             Tab("Program", systemImage: "list.bullet.rectangle") { ProgramView() }
