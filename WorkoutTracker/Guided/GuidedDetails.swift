@@ -12,7 +12,7 @@ struct GuidedDetails: View {
         Section("Rings & Running") {
             LabeledContent("Training week", value: String(session.guidedWeek ?? 1))
             LabeledContent("Timer", value: GuideCache.time(session.guidedDuration ?? 0))
-            Toggle("Count as complete", isOn: $session.guidedComplete)
+            if !session.isImported { Toggle("Count as complete", isOn: $session.guidedComplete) }
             if session.guidedDay == 1 || session.guidedDay == 3 {
                 measure("Distance (km)", value: $session.kilometres)
             }
@@ -20,7 +20,7 @@ struct GuidedDetails: View {
             if session.healthSaved {
                 Label("Saved to Apple Health", systemImage: "checkmark.circle")
                 Text("Edits and deletions here only affect Workouts.").font(.footnote)
-            } else if (session.guidedDuration ?? 0) > 0 && HKHealthStore.isHealthDataAvailable() {
+            } else if !session.isImported && (session.guidedDuration ?? 0) > 0 && HKHealthStore.isHealthDataAvailable() {
                 Button("Save workout to Apple Health", systemImage: "heart") {
                     saving = true
                     Task { await writeWorkout() }

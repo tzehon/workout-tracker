@@ -157,8 +157,8 @@ struct GuidedRun: Codable, Identifiable {
     var finished: Bool { index >= intervals.count }
     var current: GuideInterval? { finished ? nil : intervals[index] }
 
-    init(plan: GuidePlan, day: Int, week: Int, preferences: GuidePreferences, now: Date = .now) {
-        id = UUID()
+    init(plan: GuidePlan, day: Int, week: Int, preferences: GuidePreferences, now: Date = .now, id: UUID = UUID()) {
+        self.id = id
         self.day = day
         self.week = week
         title = plan.name

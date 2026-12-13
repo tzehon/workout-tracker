@@ -30,7 +30,7 @@ enum GuidedHistory {
     }
 
     @discardableResult
-    static func record(_ run: GuidedRun, complete: Bool, in context: ModelContext, now: Date = .now) throws -> WorkoutSession {
+    static func record(_ run: GuidedRun, complete: Bool, in context: ModelContext, now: Date = .now, save: Bool = true) throws -> WorkoutSession {
         let existing = try context.fetch(FetchDescriptor<WorkoutSession>())
         if let saved = existing.first(where: { $0.id == run.id }) { return saved }
         let library = try context.fetch(FetchDescriptor<LibraryExercise>())
@@ -78,7 +78,7 @@ enum GuidedHistory {
             }
         }
         SessionFactory.finish(log, at: now)
-        try context.save()
+        if save { try context.save() }
         return log
     }
 }

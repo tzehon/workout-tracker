@@ -84,4 +84,23 @@ struct GuidedPlanTests {
         #expect(move.progression(after: [previous, previous], sets: 3, mark: "1") == nil)
         #expect(move.progression(after: [previous], sets: 3, mark: "0.5") == nil)
     }
+
+    @Test func siteImportIsIdempotentAndSkipsBlankSets() throws {
+        let container = try AppSchema.makeContainer(inMemory: true)
+        let data = Data("""
+        [{"id":"log-ff6b59b1-41d2-4707-9756-f1fcbc8cac67","day":0,"week":1,"date":"2026-12-13",
+          "minutes":"30","done":true,"gym":false,"workout":"Bullbar + Dips","reach":"18.5",
+          "steps":[{"base":"pull","round":1,"rounds":3,"block":"Strength","sec":50},
+                   {"base":"pull","round":2,"rounds":3,"block":"Strength","sec":50}],
+          "sets":{"0":"7","1":""},"choices":{"0":"ringpull","1":"ringpull"},"heights":{"ringpull":"0.5"}}]
+        """.utf8)
+        let count = try SiteHistory.restore(data, in: container)
+        let second = try SiteHistory.restore(data, in: container)
+        #expect(count == 1)
+        #expect(second == 0)
+        let logs = try container.mainContext.fetch(FetchDescriptor<WorkoutSession>())
+        #expect(logs.first?.sortedExercises.first?.loggedValues == [7])
+        #expect(logs.first?.reachCM == 18.5)
+        #expect(GuidedHistory.completed(logs, week: 1).isEmpty)
+    }
 }
