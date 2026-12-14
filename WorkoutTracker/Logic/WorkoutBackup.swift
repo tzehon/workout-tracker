@@ -69,6 +69,16 @@ struct WorkoutBackup: Codable {
         let templateIDs = Set(templates.map(\.id))
         let sessionIDs = Set(sessions.map(\.id))
         let exerciseIDs = Set(exercises.map(\.id))
+        // Leave room for increments and totals in the app's 64-bit Int calculations.
+        // A valid checksum alone does not establish that these counts are safe.
+        let counts = 0...Int(Int32.max)
+        guard resets.allSatisfy({ counts.contains($0.weeksCompleted ?? 0) && RotationWeek(rawValue: $0.weekRaw) != nil }),
+              templates.allSatisfy({ counts.contains($0.order) }),
+              slots.allSatisfy({ counts.contains($0.order) }),
+              exercises.allSatisfy({ counts.contains($0.order) }),
+              sets.allSatisfy({ counts.contains($0.order) && counts.contains($0.value ?? 0) }),
+              sessions.allSatisfy({ counts.contains($0.guidedDuration ?? 0) }) else { throw Failure.invalid }
+
         // Soft links may legitimately reference removed templates. Validate the
         // actual SwiftData relationships and reject ambiguous object identities.
         guard templateIDs.count == templates.count, sessionIDs.count == sessions.count,
@@ -88,6 +98,7 @@ struct WorkoutBackup: Codable {
                   (0...3).contains(run.day), run.week > 0, !run.intervals.isEmpty,
                   (0...run.intervals.count).contains(run.index), (0...86400).contains(run.remaining),
                   (0...31536000).contains(run.elapsed),
+                  run.sets.allSatisfy({ run.intervals.indices.contains($0.key) && counts.contains($0.value) }),
                   run.intervals.enumerated().allSatisfy({ pair in
                       pair.offset == pair.element.id && (1...86400).contains(pair.element.step.seconds)
                           && pair.element.round > 0 && pair.element.round <= pair.element.rounds
