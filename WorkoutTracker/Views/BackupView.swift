@@ -49,7 +49,7 @@ struct BackupView: View {
                         Button("Review pre-restore copy", systemImage: "arrow.uturn.backward") {
                             perform {
                                 let url = WorkoutBackup.currentRecovery(WorkoutBackup.recoveryURL)
-                                candidate = try WorkoutBackup.read(Data(contentsOf: url))
+                                candidate = try WorkoutBackup.read(from: url)
                             }
                         }
                     }
@@ -86,7 +86,7 @@ struct BackupView: View {
                     let url = try result.get()
                     let access = url.startAccessingSecurityScopedResource()
                     defer { if access { url.stopAccessingSecurityScopedResource() } }
-                    candidate = try WorkoutBackup.read(Data(contentsOf: url))
+                    candidate = try WorkoutBackup.read(from: url)
                 }
             }
             .confirmationDialog("Replace all local workouts and settings?", isPresented: $confirm, titleVisibility: .visible) {

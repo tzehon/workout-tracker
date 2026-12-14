@@ -91,6 +91,32 @@ struct ContinuityTests {
         #expect(chart.first?.best == 8)
     }
 
+    @Test func fileReadStopsAtLimitAndAcceptsExactSize() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let bytes = Data(repeating: 65, count: 65_537)
+        try bytes.write(to: url)
+        let result = try ImportLimits.read(url, limit: bytes.count)
+        #expect(result == bytes)
+        #expect(throws: ImportLimits.Failure.self) { try ImportLimits.read(url, limit: bytes.count - 1) }
+    }
+
+    @Test func importBoundsApplyBeforeDecoding() throws {
+        func check(_ json: String) throws {
+            try ImportLimits.check(Data(json.utf8), bytes: 64, stringBytes: 12, containers: 2, separators: 1)
+        }
+        try check(#"["a\",[{,,",{}]"#)
+        #expect(throws: ImportLimits.Failure.self) { try check("[[],[]]") }
+        #expect(throws: ImportLimits.Failure.self) { try check("[1,2,3]") }
+        #expect(throws: ImportLimits.Failure.self) { try check(#"["1234567890123"]"#) }
+        let container = try AppSchema.makeContainer(inMemory: true)
+        let oversized = Data(repeating: 65, count: 65_537)
+        let input = Data("[\"".utf8) + oversized + Data("\"]".utf8)
+        #expect(throws: ImportLimits.Failure.self) { try SiteHistory.restore(input, in: container) }
+        let rows = try container.mainContext.fetch(FetchDescriptor<WorkoutSession>())
+        #expect(rows.isEmpty)
+    }
+
     @Test func backupRejectsInvalidRotationCountsBeforeReplacement() throws {
         let container = try AppSchema.makeContainer(inMemory: true)
         let db = container.mainContext
@@ -201,7 +227,7 @@ struct ContinuityTests {
         #expect(item.loggedValues == [21])
         #expect(item.sortedSets.last?.value == nil)
         let undoData = try Data(contentsOf: WorkoutBackup.currentRecovery(undo, defaults: defaults))
-        let previous = try WorkoutBackup.read(undoData)
+        let previous = try WorkoutBackup.read(from: WorkoutBackup.currentRecovery(undo, defaults: defaults))
         #expect(previous.library.first(where: { $0.id == id })?.notes == "Later revision")
         // Simulate a save failure after replacement rows have been staged.
         do {
