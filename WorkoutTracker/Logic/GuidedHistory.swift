@@ -2,15 +2,27 @@ import Foundation
 import SwiftData
 
 enum GuidedHistory {
-    static func completed(_ sessions: [WorkoutSession], week: Int) -> Set<Int> {
-        Set(sessions.filter { $0.isFinished && !$0.isImported && $0.guidedComplete && $0.guidedWeek == week }
-            .compactMap(\.guidedDay))
-    }
+    static let validWeeks = 1...Int(Int32.max)
+    static let validDays = 0...3
 
-    static func currentWeek(_ sessions: [WorkoutSession]) -> Int {
-        var week = 1
-        while completed(sessions, week: week).count == 4 { week += 1 }
-        return week
+    struct Schedule {
+        let currentWeek: Int
+        private let days: [Int: Set<Int>]
+
+        init(_ sessions: [WorkoutSession]) {
+            var completed: [Int: Set<Int>] = [:]
+            for session in sessions where session.isFinished && !session.isImported && session.guidedComplete {
+                guard let week = session.guidedWeek, validWeeks.contains(week),
+                      let day = session.guidedDay, validDays.contains(day) else { continue }
+                completed[week, default: []].insert(day)
+            }
+            var week = 1
+            while completed[week]?.count == validDays.count { week += 1 }
+            currentWeek = week
+            days = completed
+        }
+
+        func completed(week: Int) -> Set<Int> { days[week] ?? [] }
     }
 
     static func linkedEntry(for move: GuideMove, in library: [LibraryExercise]) -> LibraryExercise? {
