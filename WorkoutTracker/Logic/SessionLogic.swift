@@ -84,6 +84,18 @@ enum PerformanceLookup {
         name.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    // A built-in move and its library alias can occupy separate rows after a swap.
+    // Keep their original notes and prescriptions, but read compatible sets together.
+    static func performance(in session: WorkoutSession, matching matches: (SessionExercise) -> Bool) -> PastPerformance? {
+        let rows = session.exercises.filter(matches).sorted { $0.order < $1.order }
+        guard let first = rows.first(where: { !$0.loggedValues.isEmpty }) else { return nil }
+        let compatible = rows.filter {
+            $0.libraryID == first.libraryID && $0.unit == first.unit && $0.perSide == first.perSide
+        }
+        let sets = compatible.flatMap { $0.sortedSets.map(\.value) }
+        return PastPerformance(date: session.startedAt, setValues: sets, unit: first.unit, ringSetting: first.ringSetting)
+    }
+
     /// Most recent finished performance of an exercise (with at least one logged set),
     /// preferring the same program slot, then the same library exercise, then the same name.
     static func last(
@@ -99,10 +111,7 @@ enum PerformanceLookup {
 
         func find(_ matches: (SessionExercise) -> Bool) -> PastPerformance? {
             for session in candidates {
-                if let match = session.exercises.first(where: { matches($0) && !$0.loggedValues.isEmpty }) {
-                    return PastPerformance(date: session.startedAt, setValues: match.sortedSets.map(\.value),
-                                           unit: match.unit, ringSetting: match.ringSetting)
-                }
+                if let result = performance(in: session, matching: matches) { return result }
             }
             return nil
         }
@@ -161,8 +170,8 @@ enum ProgressSeries {
             .filter(\.isFinished)
             .sorted { $0.startedAt < $1.startedAt }
             .compactMap { session in
-                guard let exercise = session.exercises.first(where: { Self.key(for: $0) == key }) else { return nil }
-                let values = exercise.loggedValues
+                guard let performance = PerformanceLookup.performance(in: session, matching: { Self.key(for: $0) == key }) else { return nil }
+                let values = performance.values
                 guard let best = values.max() else { return nil }
                 return ProgressPoint(date: session.startedAt, best: best, total: values.reduce(0, +),
                                      sets: values, isImported: session.isImported)
@@ -171,7 +180,7 @@ enum ProgressSeries {
 
     static func unit(for key: String, in sessions: [WorkoutSession]) -> MeasureUnit {
         for session in sessions.sorted(by: { $0.startedAt > $1.startedAt }) {
-            if let match = session.exercises.first(where: { Self.key(for: $0) == key }) {
+            if let match = PerformanceLookup.performance(in: session, matching: { Self.key(for: $0) == key }) {
                 return match.unit
             }
         }

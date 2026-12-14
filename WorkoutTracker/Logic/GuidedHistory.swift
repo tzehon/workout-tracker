@@ -16,11 +16,10 @@ enum GuidedHistory {
     static func previous(_ move: GuideMove, sessions: [WorkoutSession], library: [LibraryExercise]) -> [PastPerformance] {
         let id = move.sourceID ?? library.first { $0.guideKey == move.id }?.id
         return sessions.filter(\.isFinished).sorted { $0.startedAt > $1.startedAt }.compactMap { log in
-            guard let row = log.exercises.first(where: { exercise in
-                exercise.unit == move.unit && exercise.perSide == move.side && !exercise.loggedValues.isEmpty &&
+            PerformanceLookup.performance(in: log) { exercise in
+                exercise.unit == move.unit && exercise.perSide == move.side &&
                 (id != nil ? exercise.libraryID == id : exercise.name.caseInsensitiveCompare(move.library) == .orderedSame)
-            }) else { return nil }
-            return PastPerformance(date: log.startedAt, setValues: row.sortedSets.map(\.value), unit: row.unit, ringSetting: row.ringSetting)
+            }
         }
     }
 
