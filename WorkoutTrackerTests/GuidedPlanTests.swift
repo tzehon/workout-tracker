@@ -156,6 +156,37 @@ struct GuidedPlanTests {
         #expect(saved.exercises.first { $0.name == press.library }?.ringSetting == "6.5")
     }
 
+    @Test func libraryAliasKeepsAllSetsInHistoryAndProgress() throws {
+        let container = try AppSchema.makeContainer(inMemory: true)
+        let db = container.mainContext
+        let plan = try #require(catalog.plan(week: 1, day: 0, mode: "standard"))
+        let move = try #require(catalog.move("pull"))
+        let seed = GuidedRun(plan: plan, day: 0, week: 1, preferences: GuidePreferences())
+        try GuidedHistory.record(seed, complete: true, in: db)
+        let library = try db.fetch(FetchDescriptor<LibraryExercise>())
+        let entry = try #require(library.first { $0.guideKey == move.id })
+        let alias = GuideMove.snapshot(entry)
+        var run = GuidedRun(plan: plan, day: 0, week: 1, preferences: GuidePreferences())
+        let rows = run.strength.filter { $0.move == move.id }
+        try #require(rows.count == 3)
+        run.sets[rows[0].id] = 7
+        run.change(base: move.id, to: alias)
+        run.sets[rows[2].id] = 9
+        let log = try GuidedHistory.record(run, complete: true, in: db)
+        let expected: [Int?] = [7, nil, 9]
+        for choice in [move, alias] {
+            let past = GuidedHistory.previous(choice, sessions: [log], library: library)
+            #expect(past.first?.setValues == expected)
+        }
+        let manual = PerformanceLookup.last(exerciseTemplateID: nil, libraryID: entry.id, name: entry.name, in: [log])
+        #expect(manual?.setValues == expected)
+        let points = ProgressSeries.points(for: "lib:\(entry.id.uuidString)", in: [log])
+        #expect(points.count == 1)
+        #expect(points.first?.sets == [7, 9])
+        #expect(points.first?.total == 16)
+        #expect(points.first?.best == 9)
+    }
+
     @Test func promotionRequiresMatchingSetup() throws {
         let move = try #require(catalog.move("ringpull"))
         let previous = PastPerformance(date: .now, setValues: [10,10,10], unit: .reps, ringSetting: "0.5")
