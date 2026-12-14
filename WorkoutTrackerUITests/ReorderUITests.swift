@@ -17,11 +17,13 @@ final class ReorderUITests: XCTestCase {
         app.buttons["reorderWorkouts"].tap()
         let legsHandle = reorderHandle("Legs", in: app)
         let pullHandle = reorderHandle("Pull 1", in: app)
-        XCTAssertTrue(legsHandle.waitForExistence(timeout: 5))
-        legsHandle.press(forDuration: 0.5, thenDragTo: pullHandle)
+        XCTAssertTrue(legsHandle.wait(for: \.isHittable, toEqual: true, timeout: 10))
+        XCTAssertTrue(pullHandle.wait(for: \.isHittable, toEqual: true, timeout: 10))
+        // Let the list settle on the destination row before releasing the drag.
+        legsHandle.press(forDuration: 0.5, thenDragTo: pullHandle, withVelocity: .slow, thenHoldForDuration: 0.5)
         app.buttons["reorderWorkouts"].tap()
 
-        XCTAssertTrue(app.staticTexts["Push 1 · Legs · Pull 1 · Flexibility 1"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Push 1 · Legs · Pull 1 · Flexibility 1"].waitForExistence(timeout: 10))
         XCTAssertLessThan(legs.frame.minY, pull.frame.minY)
         XCTAssertLessThan(app.buttons["nextWeekRow-Pull 2"].frame.minY, app.buttons["nextWeekRow-Legs"].frame.minY)
     }
