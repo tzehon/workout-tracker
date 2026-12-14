@@ -50,15 +50,30 @@ struct WorkoutBackup: Codable {
 
     func encoded() throws -> Data {
         let payload = try JSONEncoder().encode(self)
+        try Self.checkPayload(payload)
         let file = Envelope(format: "com.tzehon.WorkoutTracker", version: 1, payload: payload,
                             checksum: Data(SHA256.hash(data: payload)))
-        return try JSONEncoder().encode(file)
+        let data = try JSONEncoder().encode(file)
+        guard data.count <= ImportLimits.backupBytes else { throw ImportLimits.Failure.tooLarge }
+        return data
+    }
+
+    private static func checkPayload(_ payload: Data) throws {
+        try ImportLimits.check(payload, bytes: ImportLimits.payloadBytes, stringBytes: 1_048_576,
+                               containers: 100_008, separators: 1_000_000)
+    }
+
+    static func read(from url: URL) throws -> Self {
+        try read(ImportLimits.read(url, limit: ImportLimits.backupBytes))
     }
 
     static func read(_ data: Data) throws -> Self {
+        try ImportLimits.check(data, bytes: ImportLimits.backupBytes, stringBytes: ImportLimits.backupBytes,
+                               containers: 1, separators: 3)
         guard let file = try? JSONDecoder().decode(Envelope.self, from: data),
               file.format == "com.tzehon.WorkoutTracker" else { throw Failure.invalid }
         guard file.version == 1 else { throw Failure.version }
+        try checkPayload(file.payload)
         guard Data(SHA256.hash(data: file.payload)) == file.checksum,
               let backup = try? JSONDecoder().decode(Self.self, from: file.payload) else { throw Failure.invalid }
         try backup.validate()
@@ -66,6 +81,9 @@ struct WorkoutBackup: Codable {
     }
 
     private func validate() throws {
+        let rowCount = templates.count + slots.count + library.count + sessions.count
+            + exercises.count + sets.count + resets.count
+        guard rowCount <= 100_000 else { throw ImportLimits.Failure.tooLarge }
         let templateIDs = Set(templates.map(\.id))
         let sessionIDs = Set(sessions.map(\.id))
         let exerciseIDs = Set(exercises.map(\.id))
@@ -91,11 +109,13 @@ struct WorkoutBackup: Codable {
               slots.allSatisfy({ (0...10000).contains($0.plannedSets) }),
               library.allSatisfy({ (0...10000).contains($0.plannedSets) }) else { throw Failure.invalid }
         if let preferences {
+            try ImportLimits.check(preferences, bytes: 512_000, stringBytes: 65_536, containers: 16, separators: 10_000)
             guard (try? JSONDecoder().decode(GuidePreferences.self, from: preferences)) != nil else { throw Failure.invalid }
         }
         if let draft {
+            try ImportLimits.check(draft, bytes: 512_000, stringBytes: 65_536, containers: 2_000, separators: 30_000)
             guard let run = try? JSONDecoder().decode(GuidedRun.self, from: draft),
-                  (0...3).contains(run.day), run.week > 0, !run.intervals.isEmpty,
+                  (0...3).contains(run.day), run.week > 0, (1...120).contains(run.intervals.count),
                   (0...run.intervals.count).contains(run.index), (0...86400).contains(run.remaining),
                   (0...31536000).contains(run.elapsed),
                   run.sets.allSatisfy({ run.intervals.indices.contains($0.key) && counts.contains($0.value) }),

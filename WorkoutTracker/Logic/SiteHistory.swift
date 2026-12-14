@@ -37,8 +37,15 @@ enum SiteHistory {
         let round, rounds: Int
     }
 
+    static func restore(from url: URL, in container: ModelContainer) throws -> Int {
+        try restore(ImportLimits.read(url, limit: ImportLimits.siteBytes), in: container)
+    }
+
     static func restore(_ data: Data, in container: ModelContainer) throws -> Int {
-        guard data.count < 15_000_000, let rows = try? JSONDecoder().decode([Row].self, from: data) else {
+        try ImportLimits.check(data, bytes: ImportLimits.siteBytes, stringBytes: 65_536,
+                               containers: 100_000, separators: 800_000)
+        guard let rows = try? JSONDecoder().decode([Row].self, from: data), rows.count <= 2_500,
+              rows.reduce(0, { $0 + $1.steps.count }) <= 75_000 else {
             throw ImportError.invalid
         }
         let db = ModelContext(container)

@@ -74,7 +74,7 @@ struct TrainView: View {
                     let url = try result.get()
                     let access = url.startAccessingSecurityScopedResource()
                     defer { if access { url.stopAccessingSecurityScopedResource() } }
-                    let count = try SiteHistory.restore(Data(contentsOf: url), in: context.container)
+                    let count = try SiteHistory.restore(from: url, in: context.container)
                     report = "Imported " + plural(count, "session") + " without changing your rotation."
                 } catch { report = error.localizedDescription }
             }
