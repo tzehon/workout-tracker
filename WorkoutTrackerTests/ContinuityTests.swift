@@ -91,6 +91,31 @@ struct ContinuityTests {
         #expect(chart.first?.best == 8)
     }
 
+    @Test func backupBoundsStartingSetsPerWorkout() throws {
+        let container = try AppSchema.makeContainer(inMemory: true)
+        let db = container.mainContext
+        let first = WorkoutTemplate(name: "First", order: 0, colorName: "blue", inWeekA: true, inWeekB: false)
+        let second = WorkoutTemplate(name: "Second", order: 1, colorName: "blue", inWeekA: false, inWeekB: true)
+        db.insert(first)
+        db.insert(second)
+        let entry = LibraryExercise(name: "Row")
+        db.insert(entry)
+        entry.plannedSets = 10
+        for _ in 0..<100 { ExerciseLibrary.add(entry, to: first) }
+        let extra = ExerciseLibrary.add(entry, to: second)
+        try db.save()
+        _ = try WorkoutBackup(context: db)
+        extra.plannedSets = 11
+        #expect(throws: WorkoutBackup.Failure.self) { try WorkoutBackup(context: db) }
+        extra.plannedSets = 0
+        extra.workout = first
+        #expect(throws: ImportLimits.Failure.self) { try WorkoutBackup(context: db) }
+        extra.workout = second
+        entry.plannedSets = Int.max
+        #expect(throws: WorkoutBackup.Failure.self) { try WorkoutBackup(context: db) }
+        #expect(SessionFactory.startingSets(entry.plannedSets) == 10)
+    }
+
     @Test func fileReadStopsAtLimitAndAcceptsExactSize() throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: url) }

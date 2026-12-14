@@ -60,6 +60,10 @@ struct BackupView: View {
                     Section("Restore preview") {
                         LabeledContent("Saved", value: backup.created.formatted())
                         LabeledContent("Workouts in programme", value: String(backup.templates.count))
+                        LabeledContent("Programme exercises", value: String(backup.slots.count))
+                        LabeledContent("Starting sets across programme", value: String(backup.slots.reduce(0) {
+                            $0 + SessionFactory.startingSets($1.plannedSets)
+                        }))
                         LabeledContent("Library exercises", value: String(backup.library.count))
                         LabeledContent("Sessions", value: String(backup.sessions.count))
                         LabeledContent("Recorded sets", value: String(backup.sets.filter { $0.value != nil }.count))

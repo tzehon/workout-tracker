@@ -195,7 +195,7 @@ struct ExerciseEditView: View {
                 LabeledContent("Sets") {
                     TextField("e.g. 3-4", text: $exercise.setsText).multilineTextAlignment(.trailing)
                 }
-                Stepper("Rows to start with: \(exercise.plannedSets)", value: $exercise.plannedSets, in: 1...10)
+                Stepper("Rows to start with: \(exercise.plannedSets)", value: $exercise.plannedSets, in: 1...SessionFactory.maxSetsPerExercise)
                 LabeledContent(exercise.unit == .seconds ? "Seconds" : "Reps") {
                     TextField("e.g. 8-12", text: $exercise.targetText).multilineTextAlignment(.trailing)
                 }
