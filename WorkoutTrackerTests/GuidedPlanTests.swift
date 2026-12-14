@@ -217,6 +217,43 @@ struct GuidedPlanTests {
         #expect(past.first?.setValues == expected)
     }
 
+    @Test func mixedRingSettingsKeepSetPositionsButPreventPromotion() throws {
+        let container = try AppSchema.makeContainer(inMemory: true)
+        let db = container.mainContext
+        let plan = try #require(catalog.plan(week: 1, day: 2, mode: "standard"))
+        let move = try #require(catalog.move("ringpull"))
+        let entry = LibraryExercise(name: move.library, unit: move.unit, perSide: move.side)
+        entry.guideKey = move.id
+        db.insert(entry)
+        let alias = GuideMove.snapshot(entry)
+        var run = GuidedRun(plan: plan, day: 2, week: 1, preferences: GuidePreferences())
+        let rows = run.strength.filter { $0.move == move.id }
+        try #require(rows.count == 3)
+        run.sets[rows[0].id] = 10
+        run.change(base: move.id, to: alias)
+        run.marks[move.id] = "0.5"
+        run.marks[alias.id] = "1"
+        run.sets[rows[1].id] = 11
+        run.sets[rows[2].id] = 12
+        let log = try GuidedHistory.record(run, complete: true, in: db)
+        let last = try #require(GuidedHistory.previous(move, sessions: [log], library: [entry]).first)
+        #expect(last.hasMixedRingSettings)
+        #expect(last.values == [10, 11, 12])
+        #expect(move.progression(after: [last, last], sets: 3, mark: "0.5") == nil)
+        #expect(move.progression(after: [last, last], sets: 3, mark: "") == nil)
+        var next = GuidedRun(plan: plan, day: 2, week: 1, preferences: GuidePreferences())
+        next.marks[move.id] = "0.75"
+        next.useLast(last, for: move, library: [entry])
+        #expect(next.mark(move) == "0.75")
+        #expect(rows.map { next.sets[$0.id] } == last.setValues)
+
+        let swapped = try #require(log.exercises.first { $0.ringSetting == "1" && $0.libraryID == entry.id })
+        swapped.ringSetting = "0.5"
+        let same = try #require(GuidedHistory.previous(move, sessions: [log], library: [entry]).first)
+        #expect(!same.hasMixedRingSettings)
+        #expect(move.progression(after: [same, same], sets: 3, mark: "0.5") == "lring")
+    }
+
     @Test func promotionRequiresMatchingSetup() throws {
         let move = try #require(catalog.move("ringpull"))
         let previous = PastPerformance(date: .now, setValues: [10,10,10], unit: .reps, ringSetting: "0.5")
