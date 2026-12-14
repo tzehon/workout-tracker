@@ -74,7 +74,7 @@ enum GuidedHistory {
         for slot in run.strength {
             guard let move = slot.resolved else { continue }
             let id = identity(of: move, in: library)
-            if let index = latest[id], groups[index].first?.move == slot.move {
+            if let index = latest[id], groups[index].first?.resolved == move {
                 groups[index].append(slot)
             } else {
                 latest[id] = groups.count

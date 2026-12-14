@@ -1,6 +1,6 @@
 import Foundation
 
-struct GuideMove: Codable, Identifiable {
+struct GuideMove: Codable, Identifiable, Hashable {
     let id, name, library, cue, video, group, target, tempo, setting, height: String
     let start: Int
     let seconds, side: Bool
@@ -266,7 +266,7 @@ struct GuidedRun: Codable, Identifiable {
     mutating func useLast(_ last: PastPerformance, for move: GuideMove, library: [LibraryExercise]) {
         let rows = occurrences(of: move, library: library)
         // Count aliases for positioning, but only fill the selected review section.
-        for (row, value) in zip(rows, last.setValues) where row.move == move.id && sets[row.id] == nil {
+        for (row, value) in zip(rows, last.setValues) where row.resolved == move && sets[row.id] == nil {
             sets[row.id] = value
         }
         if !last.ringSetting.isEmpty { marks[move.id] = last.ringSetting }
@@ -279,10 +279,10 @@ struct GuidedRun: Codable, Identifiable {
         }
     }
 
-    var loggedIDs: [String] {
-        var ids: [String] = []
-        for item in strength where !ids.contains(item.move) { ids.append(item.move) }
-        return ids
+    // A resumed run may contain several prescriptions for the same library UUID.
+    var reviewMoves: [GuideMove] {
+        var seen = Set<GuideMove>()
+        return strength.compactMap { $0.resolved }.filter { seen.insert($0).inserted }
     }
     func mark(_ move: GuideMove) -> String { marks[move.id] ?? move.setting }
 }

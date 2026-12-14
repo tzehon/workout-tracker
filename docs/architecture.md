@@ -148,7 +148,7 @@ Design decisions:
 - **One library entry per exercise.** `LibraryExercise` owns the name, unit and per-side, and
   holds a default prescription. Program slots and logged exercises link to it with a soft
   `libraryID`. Renaming in the library is synced onto program slots; sessions keep their snapshot
-  name but still chart together, because `ProgressSeries` groups by `libraryID`.
+  name but still chart together when their measure and per-side settings match. `ProgressSeries` groups by `libraryID`, unit and per-side setting.
 - **Session edits stay in the session.** Adding, swapping or removing an exercise mid-workout
   changes only that `WorkoutSession`. A swapped exercise takes the library defaults, keeps its
   slot (order, group label), drops `exerciseTemplateID`, and gets fresh set rows. "Last time"
