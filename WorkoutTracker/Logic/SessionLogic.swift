@@ -76,6 +76,7 @@ struct PastPerformance: Equatable {
     var values: [Int] { setValues.compactMap { $0 } }
     var unit: MeasureUnit
     var ringSetting: String
+    var hasMixedRingSettings = false
 }
 
 enum PerformanceLookup {
@@ -93,7 +94,10 @@ enum PerformanceLookup {
             $0.libraryID == first.libraryID && $0.unit == first.unit && $0.perSide == first.perSide
         }
         let sets = compatible.flatMap { $0.sortedSets.map(\.value) }
-        return PastPerformance(date: session.startedAt, setValues: sets, unit: first.unit, ringSetting: first.ringSetting)
+        // Empty rows keep their positions but say nothing about the setup actually used.
+        let mixed = compatible.contains { $0.ringSetting != first.ringSetting && !$0.loggedValues.isEmpty }
+        return PastPerformance(date: session.startedAt, setValues: sets, unit: first.unit,
+                               ringSetting: mixed ? "" : first.ringSetting, hasMixedRingSettings: mixed)
     }
 
     /// Most recent finished performance of an exercise (with at least one logged set),

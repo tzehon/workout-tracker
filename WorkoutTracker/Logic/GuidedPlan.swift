@@ -42,7 +42,7 @@ struct GuideMove: Codable, Identifiable {
         guard sets > 0, let i = ladder.firstIndex(of: id), i + 1 < ladder.count,
               let high = Int(target.split(separator: "–").last ?? ""),
               recent.count >= 2, recent.prefix(2).allSatisfy({ result in
-                  result.unit == unit && (height.isEmpty || result.ringSetting == mark)
+                  result.unit == unit && (height.isEmpty || (!result.hasMixedRingSettings && result.ringSetting == mark))
                       && result.values.count >= sets && result.values.allSatisfy { $0 >= high }
               }) else { return nil }
         return ladder[i+1]
