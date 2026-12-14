@@ -2,9 +2,9 @@ import Foundation
 import SwiftData
 
 enum SessionFactory {
-    static let maxSetsPerExercise = 10
+    nonisolated static let maxSetsPerExercise = 10
 
-    static func startingSets(_ planned: Int) -> Int {
+    nonisolated static func startingSets(_ planned: Int) -> Int {
         min(max(1, planned), maxSetsPerExercise)
     }
 
