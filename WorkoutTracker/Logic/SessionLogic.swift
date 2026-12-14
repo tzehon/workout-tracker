@@ -106,6 +106,8 @@ enum PerformanceLookup {
         exerciseTemplateID: UUID?,
         libraryID: UUID? = nil,
         name: String,
+        unit: MeasureUnit? = nil,
+        perSide: Bool? = nil,
         in sessions: [WorkoutSession],
         excluding excludedSessionID: UUID? = nil
     ) -> PastPerformance? {
@@ -115,7 +117,9 @@ enum PerformanceLookup {
 
         func find(_ matches: (SessionExercise) -> Bool) -> PastPerformance? {
             for session in candidates {
-                if let result = performance(in: session, matching: matches) { return result }
+                if let result = performance(in: session, matching: { row in
+                    matches(row) && (unit == nil || row.unit == unit) && (perSide == nil || row.perSide == perSide)
+                }) { return result }
             }
             return nil
         }
@@ -150,21 +154,28 @@ struct ExerciseSeries: Hashable, Identifiable {
 
 enum ProgressSeries {
     static func key(for exercise: SessionExercise) -> String {
-        exercise.libraryID.map { "lib:\($0.uuidString)" } ?? "name:\(PerformanceLookup.key(for: exercise.name))"
+        let id = exercise.libraryID.map { "lib:\($0.uuidString)" } ?? "name:\(PerformanceLookup.key(for: exercise.name))"
+        // Keep renames together, but never total seconds with reps or per-side with bilateral sets.
+        return (exercise.unit == .seconds ? "seconds:" : "") + (exercise.perSide ? "side:" : "") + id
     }
 
     /// Every exercise with at least one logged set, alphabetically, named as most recently logged.
     static func series(in sessions: [WorkoutSession]) -> [ExerciseSeries] {
-        var latest: [String: (date: Date, name: String)] = [:]
+        var latest: [String: (date: Date, name: String, measure: String)] = [:]
         for session in sessions where session.isFinished {
             for exercise in session.exercises where !exercise.loggedValues.isEmpty {
                 let key = key(for: exercise)
                 if let seen = latest[key], seen.date > session.startedAt { continue }
-                latest[key] = (session.startedAt, exercise.name)
+                let measure = exercise.unit.label + (exercise.perSide ? " per side" : "")
+                latest[key] = (session.startedAt, exercise.name, measure)
             }
         }
+        let byName = Dictionary(grouping: latest.values, by: { $0.name })
         return latest
-            .map { ExerciseSeries(key: $0.key, name: $0.value.name) }
+            .map { key, entry in
+                let repeated = (byName[entry.name]?.count ?? 0) > 1
+                return ExerciseSeries(key: key, name: repeated ? entry.name + " · " + entry.measure : entry.name)
+            }
             .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 

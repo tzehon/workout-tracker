@@ -34,7 +34,8 @@ struct WorkoutPreviewView: View {
                         rings: exercise.ringSetting, cue: exercise.cue
                     )
                     if let last = PerformanceLookup.last(exerciseTemplateID: exercise.id, libraryID: exercise.libraryID,
-                                                         name: exercise.name, in: sessions) {
+                                                         name: exercise.name, unit: exercise.unit,
+                                                         perSide: exercise.perSide, in: sessions) {
                         Text("Last (\(last.date.shortDate)): \(Format.values(last.setValues, unit: last.unit))")
                             .font(.caption.weight(.medium))
                             .foregroundStyle(Theme.color(workout.colorName))

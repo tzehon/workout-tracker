@@ -30,6 +30,7 @@ struct SessionView: View {
                     exercise: exercise,
                     last: PerformanceLookup.last(
                         exerciseTemplateID: exercise.exerciseTemplateID, libraryID: exercise.libraryID, name: exercise.name,
+                        unit: exercise.unit, perSide: exercise.perSide,
                         in: allSessions.filter { $0.startedAt < session.startedAt || !session.isFinished },
                         excluding: session.id
                     ),

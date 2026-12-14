@@ -287,6 +287,48 @@ struct GuidedPlanTests {
         #expect(throws: WorkoutBackup.Failure.self) { try WorkoutBackup(context: db) }
     }
 
+    @Test func resumedLibraryEditsKeepIncompatibleSetsSeparate() throws {
+        let container = try AppSchema.makeContainer(inMemory: true)
+        let db = container.mainContext
+        let plan = try #require(catalog.plan(week: 1, day: 0, mode: "standard"))
+        let entry = LibraryExercise(name: "Custom", unit: .seconds)
+        db.insert(entry)
+        var preferences = GuidePreferences()
+        preferences.choices["pull"] = entry.id.uuidString
+        var run = GuidedRun(plan: plan, day: 0, week: 1, preferences: preferences, library: [entry])
+        let rows = run.strength.filter { $0.step.base == "pull" }
+        try #require(rows.count == 3)
+        let timed = GuideMove.snapshot(entry)
+        run.sets[rows[0].id] = 30
+        let data = try JSONEncoder().encode(run)
+        run = try JSONDecoder().decode(GuidedRun.self, from: data)
+        entry.unit = .reps
+        let reps = GuideMove.snapshot(entry)
+        run.change(base: "pull", to: reps)
+        run.sets[rows[1].id] = 7
+        entry.perSide = true
+        let unilateral = GuideMove.snapshot(entry)
+        run.change(base: "pull", to: unilateral)
+        run.sets[rows[2].id] = 5
+        let moves = run.reviewMoves.filter { $0.sourceID == entry.id }
+        #expect(moves == [timed, reps, unilateral])
+
+        let saved = try GuidedHistory.record(run, complete: true, in: db)
+        let snapshots = saved.sortedExercises.filter { $0.libraryID == entry.id }
+        try #require(snapshots.count == 3)
+        let series = ProgressSeries.series(in: [saved])
+        #expect(Set(series.map(\.name)).count == 3)
+        for (i, value) in [30, 7, 5].enumerated() {
+            let row = snapshots[i]
+            #expect(row.unit == moves[i].unit)
+            #expect(row.perSide == moves[i].side)
+            let previous = GuidedHistory.previous(moves[i], sessions: [saved], library: [entry])
+            #expect(previous.first?.values == [value])
+            let points = ProgressSeries.points(for: ProgressSeries.key(for: row), in: [saved])
+            #expect(points.first?.sets == [value])
+        }
+    }
+
     @Test func promotionRequiresMatchingSetup() throws {
         let move = try #require(catalog.move("ringpull"))
         let previous = PastPerformance(date: .now, setValues: [10,10,10], unit: .reps, ringSetting: "0.5")

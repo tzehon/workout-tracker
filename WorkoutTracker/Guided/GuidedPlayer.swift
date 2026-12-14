@@ -247,9 +247,7 @@ struct GuideReview: View {
                 }
                 TextField("Workout notes", text: $run.note, axis: .vertical)
             }
-            ForEach(run.loggedIDs, id: \.self) { id in
-                if let move = run.strength.first(where: { $0.move == id })?.resolved { fields(move) }
-            }
+            ForEach(run.reviewMoves, id: \.self) { move in fields(move) }
         }
         .keyboardDismissButton()
         .onChange(of: run.sets) { _, _ in persist() }
@@ -263,7 +261,7 @@ struct GuideReview: View {
     private func persist() { GuideCache.save(run, as: "session") }
 
     private func fields(_ move: GuideMove) -> some View {
-        let rows = run.strength.filter { $0.move == move.id }
+        let rows = run.strength.filter { $0.resolved == move }
         let last = GuidedHistory.previous(move, sessions: sessions, library: library).first
         return Section(move.name) {
             if let last {
