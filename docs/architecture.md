@@ -310,4 +310,8 @@ flowchart TD
     Save --> Reload[Apply settings and rebuild tabs]
 ```
 
+Restore writes the new safety copy to an inactive file before replacing the database. Only a successful save switches the active undo file and retires the old one. A failed save leaves the prior recovery copy and preferences intact.
+
+Set reuse preserves blank positions in both the timer and review. Charts and progression use only logged values. Guided logs keep the movement’s prescribed unit and side setting even if the linked library entry changes.
+
 BackupRows preserves scalar fields, soft links and parent UUIDs. Keep prior formats readable when changing schemas. OriginalStore freezes the model layout at 91cc88f for the disk upgrade test. The test reopens the same file with the current schema and runs launch preparation before checking notes, IDs, set values and progress.

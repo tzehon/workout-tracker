@@ -163,12 +163,12 @@ private struct ExerciseLogSection: View {
                 )
                 if let last {
                     HStack {
-                        Text("Last (\(last.date.shortDate)): \(Format.values(last.values, unit: last.unit))")
+                        Text("Last (\(last.date.shortDate)): \(Format.values(last.setValues, unit: last.unit))")
                             .font(.caption.weight(.medium))
                             .foregroundStyle(tint)
                         Spacer()
                         if exercise.sortedSets.contains(where: { $0.value == nil }) {
-                            Button("Use last") { fillFromLast(last.values) }
+                            Button("Use last") { fillFromLast(last.setValues) }
                                 .font(.caption)
                                 .buttonStyle(.borderless)
                         }
@@ -179,7 +179,7 @@ private struct ExerciseLogSection: View {
             ForEach(Array(exercise.sortedSets.enumerated()), id: \.element.id) { index, entry in
                 SetRow(
                     entry: entry, index: index,
-                    placeholder: last.flatMap { index < $0.values.count ? $0.values[index] : nil },
+                    placeholder: last.flatMap { index < $0.setValues.count ? $0.setValues[index] : nil },
                     unitLabel: unitLabel,
                     focused: focused,
                     identifier: "setField-\(exercise.order)-\(index)"
@@ -234,7 +234,7 @@ private struct ExerciseLogSection: View {
         return exercise.perSide ? "\(base)/side" : base
     }
 
-    private func fillFromLast(_ values: [Int]) {
+    private func fillFromLast(_ values: [Int?]) {
         for (index, entry) in exercise.sortedSets.enumerated() where entry.value == nil && index < values.count {
             entry.value = values[index]
         }

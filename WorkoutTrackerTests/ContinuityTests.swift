@@ -100,6 +100,7 @@ struct ContinuityTests {
         defer {
             defaults.removePersistentDomain(forName: suite)
             try? FileManager.default.removeItem(at: undo)
+            try? FileManager.default.removeItem(at: undo.appendingPathExtension("alternate"))
         }
         try Seeder.prepare(context: db, defaults: defaults, now: date)
         let entry = try ExerciseLibrary.create(named: "Custom hold", context: db)
@@ -165,9 +166,28 @@ struct ContinuityTests {
         #expect(item.note == "Left first")
         #expect(item.loggedValues == [21])
         #expect(item.sortedSets.last?.value == nil)
-        let previous = try WorkoutBackup.read(Data(contentsOf: undo))
+        let undoData = try Data(contentsOf: WorkoutBackup.currentRecovery(undo, defaults: defaults))
+        let previous = try WorkoutBackup.read(undoData)
         #expect(previous.library.first(where: { $0.id == id })?.notes == "Later revision")
-        try previous.restore(context: restored, recovery: undo, defaults: defaults)
+        // Simulate a save failure after replacement rows have been staged.
+        do {
+            try previous.restore(context: restored, recovery: undo, defaults: defaults) { writer in
+                #expect(writer.hasChanges)
+                throw CocoaError(.fileWriteOutOfSpace)
+            }
+            Issue.record("A failed database save must abort the undo")
+        } catch let error as CocoaError {
+            #expect(error.code == .fileWriteOutOfSpace)
+        }
+        let retained = try Data(contentsOf: WorkoutBackup.currentRecovery(undo, defaults: defaults))
+        #expect(retained == undoData)
+        let unchanged = try WorkoutBackup(context: ModelContext(container), defaults: defaults)
+        #expect(unchanged.appearance == "dark")
+        #expect(unchanged.library.first(where: { $0.id == id })?.notes == "Check shoulder")
+        try WorkoutBackup.read(retained).restore(context: restored, recovery: undo, defaults: defaults)
+        let redo = try WorkoutBackup.read(Data(contentsOf: WorkoutBackup.currentRecovery(undo, defaults: defaults)))
+        #expect(redo.appearance == "dark")
+        #expect(redo.library.first(where: { $0.id == id })?.notes == "Check shoulder")
         let undone = try WorkoutBackup(context: ModelContext(container), defaults: defaults)
         #expect(undone.appearance == "light")
         #expect(undone.draft == nil)

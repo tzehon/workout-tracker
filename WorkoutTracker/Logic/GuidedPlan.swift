@@ -247,6 +247,22 @@ struct GuidedRun: Codable, Identifiable {
     var strength: [GuideInterval] {
         intervals.filter { !$0.step.fixed && $0.resolved?.loggable == true }
     }
+    // Count occurrences of the actual movement, including after a mid-workout swap.
+    func previousValue(for item: GuideInterval, from last: PastPerformance) -> Int? {
+        let rows = strength.filter { $0.move == item.move }
+        guard let index = rows.firstIndex(where: { $0.id == item.id }),
+              last.setValues.indices.contains(index) else { return nil }
+        return last.setValues[index]
+    }
+
+    mutating func useLast(_ last: PastPerformance, for move: GuideMove) {
+        let rows = strength.filter { $0.move == move.id }
+        for (row, value) in zip(rows, last.setValues) where sets[row.id] == nil {
+            sets[row.id] = value
+        }
+        if !last.ringSetting.isEmpty { marks[move.id] = last.ringSetting }
+    }
+
     var loggedIDs: [String] {
         var ids: [String] = []
         for item in strength where !ids.contains(item.move) { ids.append(item.move) }

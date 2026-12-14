@@ -147,7 +147,6 @@ struct GuidedPlayer: View {
 
     private func setControls(_ item: GuideInterval, _ move: GuideMove) -> some View {
         let past = GuidedHistory.previous(move, sessions: sessions, library: library)
-        let last = past.first?.values ?? []
         let value = run.sets[item.id]
         return VStack(spacing: 6) {
             HStack(spacing: 20) {
@@ -161,10 +160,10 @@ struct GuidedPlayer: View {
                     persist()
                 }.labelStyle(.iconOnly).accessibilityIdentifier("guideIncrement")
             }.font(.largeTitle).buttonStyle(.borderless)
-            if !last.isEmpty {
-                Text("Last · " + Format.values(last, unit: move.unit)).font(.caption)
-                if last.indices.contains(item.round - 1) {
-                    Button("Use last") { run.sets[item.id] = last[item.round - 1]; persist() }
+            if let last = past.first {
+                Text("Last · " + Format.values(last.setValues, unit: move.unit)).font(.caption)
+                if let previous = run.previousValue(for: item, from: last) {
+                    Button("Use last") { run.sets[item.id] = previous; persist() }
                 }
             }
             if let next = move.progression(after: past, sets: item.rounds, mark: run.mark(move)),
@@ -269,9 +268,8 @@ struct GuideReview: View {
         let last = GuidedHistory.previous(move, sessions: sessions, library: library).first
         return Section(move.name) {
             if let last {
-                Button("Use last · " + Format.values(last.values, unit: last.unit)) {
-                    for (row, value) in zip(rows, last.values) { run.sets[row.id] = value }
-                    if !last.ringSetting.isEmpty { run.marks[move.id] = last.ringSetting }
+                Button("Use last · " + Format.values(last.setValues, unit: last.unit)) {
+                    run.useLast(last, for: move)
                 }
             }
             HStack {

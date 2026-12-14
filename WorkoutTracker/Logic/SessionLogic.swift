@@ -71,7 +71,9 @@ enum SessionFactory {
 /// A past performance of an exercise, used for the "Last time" hint.
 struct PastPerformance: Equatable {
     var date: Date
-    var values: [Int]
+    // Preserve set positions for reuse. Summaries and recommendations use logged values only.
+    var setValues: [Int?]
+    var values: [Int] { setValues.compactMap { $0 } }
     var unit: MeasureUnit
     var ringSetting: String
 }
@@ -98,7 +100,7 @@ enum PerformanceLookup {
         func find(_ matches: (SessionExercise) -> Bool) -> PastPerformance? {
             for session in candidates {
                 if let match = session.exercises.first(where: { matches($0) && !$0.loggedValues.isEmpty }) {
-                    return PastPerformance(date: session.startedAt, values: match.loggedValues,
+                    return PastPerformance(date: session.startedAt, setValues: match.sortedSets.map(\.value),
                                            unit: match.unit, ringSetting: match.ringSetting)
                 }
             }
@@ -179,8 +181,8 @@ enum ProgressSeries {
 
 enum Format {
     /// "9, 8, 8" for reps or "35s, 35s" for seconds.
-    static func values(_ values: [Int], unit: MeasureUnit) -> String {
-        values.map { "\($0)\(unit.shortSuffix)" }.joined(separator: ", ")
+    static func values(_ values: [Int?], unit: MeasureUnit) -> String {
+        values.map { value in value.map { "\($0)\(unit.shortSuffix)" } ?? "–" }.joined(separator: ", ")
     }
 
     /// "3-4 × 8-10 L&R" style prescription line.

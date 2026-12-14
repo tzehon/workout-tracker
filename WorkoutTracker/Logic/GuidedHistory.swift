@@ -17,10 +17,10 @@ enum GuidedHistory {
         let id = move.sourceID ?? library.first { $0.guideKey == move.id }?.id
         return sessions.filter(\.isFinished).sorted { $0.startedAt > $1.startedAt }.compactMap { log in
             guard let row = log.exercises.first(where: { exercise in
-                exercise.unit == move.unit && !exercise.loggedValues.isEmpty &&
+                exercise.unit == move.unit && exercise.perSide == move.side && !exercise.loggedValues.isEmpty &&
                 (id != nil ? exercise.libraryID == id : exercise.name.caseInsensitiveCompare(move.library) == .orderedSame)
             }) else { return nil }
-            return PastPerformance(date: log.startedAt, values: row.loggedValues, unit: row.unit, ringSetting: row.ringSetting)
+            return PastPerformance(date: log.startedAt, setValues: row.sortedSets.map(\.value), unit: row.unit, ringSetting: row.ringSetting)
         }
     }
 
@@ -68,11 +68,10 @@ enum GuidedHistory {
             }
             if move.sourceID == nil { entry.guideKey = key }
             let item = SessionExercise(library: entry, order: order)
-            if move.sourceID != nil {
-                item.name = move.name
-                item.unitRaw = move.unit.rawValue
-                item.perSide = move.side
-            }
+            // A linked library row can be edited independently of the guided prescription.
+            if move.sourceID != nil { item.name = move.name }
+            item.unitRaw = move.unit.rawValue
+            item.perSide = move.side
             item.tempo = move.tempo
             item.targetText = move.target
             item.setsText = String(rows.count)
