@@ -100,23 +100,41 @@ struct WorkoutBackup: Codable {
         URL.applicationSupportDirectory.appendingPathComponent("Workouts-Before-Restore.json")
     }
 
-    // Save a protected undo point before starting the replacement. No database
-    // deletion is committed unless every replacement row saves in one transaction.
-    func restore(context: ModelContext, recovery: URL, defaults: UserDefaults = .standard) throws {
+    // The original path is also the default for installations with an existing undo file.
+    private static let alternateKey = "backup.alternateRecovery"
+
+    static func currentRecovery(_ base: URL, defaults: UserDefaults = .standard) -> URL {
+        let alternate = base.appendingPathExtension("alternate")
+        let files = FileManager.default
+        // If only one file exists, it wins even if the defaults write was interrupted.
+        guard files.fileExists(atPath: alternate.path) else { return base }
+        if !files.fileExists(atPath: base.path) { return alternate }
+        return defaults.bool(forKey: alternateKey) ? alternate : base
+    }
+
+    func restore(context: ModelContext, recovery: URL, defaults: UserDefaults = .standard,
+                 save: (ModelContext) throws -> Void = { try $0.save() }) throws {
         try validate()
         let previous = try Self(context: context, defaults: defaults)
         let data = try previous.encoded()
         _ = try Self.read(data)
-        try data.write(to: recovery, options: [.atomic, .completeFileProtection])
+        // Never overwrite the active undo file while it may be our only copy.
+        let active = Self.currentRecovery(recovery, defaults: defaults)
+        let useAlternate = active == recovery && FileManager.default.fileExists(atPath: active.path)
+        let next = useAlternate ? recovery.appendingPathExtension("alternate") : recovery
+        try data.write(to: next, options: [.atomic, .completeFileProtection])
         let db = ModelContext(context.container)
         db.autosaveEnabled = false
         do {
             try replace(in: db)
-            try db.save()
+            try save(db)
         } catch {
             db.rollback()
+            try? FileManager.default.removeItem(at: next)
             throw error
         }
+        defaults.set(useAlternate, forKey: Self.alternateKey)
+        if active != next { try? FileManager.default.removeItem(at: active) }
         defaults.set(true, forKey: Seeder.didSeedKey)
         defaults.set(true, forKey: Seeder.didReplacePancakeKey)
         defaults.set(appearance, forKey: AppAppearance.storageKey)

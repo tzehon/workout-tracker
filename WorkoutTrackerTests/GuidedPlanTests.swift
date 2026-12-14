@@ -77,9 +77,64 @@ struct GuidedPlanTests {
         #expect(GuidedHistory.currentWeek(logs) == 2)
     }
 
+    @Test func useLastPreservesSkippedSetsAndCurrentEntries() throws {
+        let container = try AppSchema.makeContainer(inMemory: true)
+        let db = container.mainContext
+        let plan = try #require(catalog.plan(week: 1, day: 0, mode: "standard"))
+        let move = try #require(catalog.move("pull"))
+        var run = GuidedRun(plan: plan, day: 0, week: 1, preferences: GuidePreferences())
+        let rows = run.strength.filter { $0.move == move.id }
+        try #require(rows.count == 3)
+        run.sets[rows[0].id] = 8
+        run.sets[rows[2].id] = 6
+        let log = try GuidedHistory.record(run, complete: true, in: db)
+        let library = try db.fetch(FetchDescriptor<LibraryExercise>())
+        let last = try #require(GuidedHistory.previous(move, sessions: [log], library: library).first)
+        let expected: [Int?] = [8, nil, 6]
+        #expect(last.setValues == expected)
+        #expect(last.values == [8, 6])
+        #expect(Format.values(last.setValues, unit: move.unit) == "8, –, 6")
+        let manual = PerformanceLookup.last(exerciseTemplateID: nil, name: move.library, in: [log])
+        #expect(manual?.setValues == expected)
+
+        var next = GuidedRun(plan: plan, day: 0, week: 1, preferences: GuidePreferences())
+        #expect(rows.map { next.previousValue(for: $0, from: last) } == expected)
+        next.useLast(last, for: move)
+        #expect(rows.map { next.sets[$0.id] } == expected)
+        next.sets[rows[0].id] = 9
+        next.useLast(last, for: move)
+        #expect(next.sets[rows[0].id] == 9)
+    }
+
+    @Test func guidedLogKeepsPrescribedUnitAfterLibraryEdit() throws {
+        let container = try AppSchema.makeContainer(inMemory: true)
+        let db = container.mainContext
+        let plan = try #require(catalog.plan(week: 1, day: 0, mode: "standard"))
+        let move = try #require(catalog.move("pull"))
+        let first = GuidedRun(plan: plan, day: 0, week: 1, preferences: GuidePreferences())
+        try GuidedHistory.record(first, complete: true, in: db)
+        let library = try db.fetch(FetchDescriptor<LibraryExercise>())
+        let entry = try #require(library.first { $0.guideKey == move.id })
+        entry.unit = .seconds
+        entry.perSide = true
+        try db.save()
+
+        var run = GuidedRun(plan: plan, day: 0, week: 1, preferences: GuidePreferences(), library: library)
+        let slot = try #require(run.strength.first { $0.move == move.id })
+        run.sets[slot.id] = 8
+        let log = try GuidedHistory.record(run, complete: true, in: db)
+        let row = try #require(log.exercises.first { $0.libraryID == entry.id })
+        #expect(row.unit == .reps)
+        #expect(!row.perSide)
+        #expect(entry.unit == .seconds)
+        #expect(entry.perSide)
+        let last = GuidedHistory.previous(move, sessions: [log], library: library)
+        #expect(last.first?.values == [8])
+    }
+
     @Test func promotionRequiresMatchingSetup() throws {
         let move = try #require(catalog.move("ringpull"))
-        let previous = PastPerformance(date: .now, values: [10,10,10], unit: .reps, ringSetting: "0.5")
+        let previous = PastPerformance(date: .now, setValues: [10,10,10], unit: .reps, ringSetting: "0.5")
         #expect(move.progression(after: [previous, previous], sets: 3, mark: "0.5") == "lring")
         #expect(move.progression(after: [previous, previous], sets: 3, mark: "1") == nil)
         #expect(move.progression(after: [previous], sets: 3, mark: "0.5") == nil)

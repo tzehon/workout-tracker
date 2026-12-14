@@ -24,7 +24,7 @@ struct BackupView: View {
     @State private var candidate: WorkoutBackup?
     @State private var confirm = false
     @State private var message = ""
-    @State private var hasUndo = FileManager.default.fileExists(atPath: WorkoutBackup.recoveryURL.path)
+    @State private var hasUndo = FileManager.default.fileExists(atPath: WorkoutBackup.currentRecovery(WorkoutBackup.recoveryURL).path)
 
     var body: some View {
         NavigationStack {
@@ -47,7 +47,10 @@ struct BackupView: View {
                         .accessibilityIdentifier("chooseBackup")
                     if hasUndo {
                         Button("Review pre-restore copy", systemImage: "arrow.uturn.backward") {
-                            perform { candidate = try WorkoutBackup.read(Data(contentsOf: WorkoutBackup.recoveryURL)) }
+                            perform {
+                                let url = WorkoutBackup.currentRecovery(WorkoutBackup.recoveryURL)
+                                candidate = try WorkoutBackup.read(Data(contentsOf: url))
+                            }
                         }
                     }
                 } footer: {
