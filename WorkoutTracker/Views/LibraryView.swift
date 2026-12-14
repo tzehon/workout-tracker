@@ -116,7 +116,7 @@ struct LibraryEditView: View {
                 LabeledContent("Sets") {
                     TextField("e.g. 3-4", text: $entry.setsText).multilineTextAlignment(.trailing)
                 }
-                Stepper("Rows to start with: \(entry.plannedSets)", value: $entry.plannedSets, in: 1...10)
+                Stepper("Rows to start with: \(entry.plannedSets)", value: $entry.plannedSets, in: 1...SessionFactory.maxSetsPerExercise)
                 LabeledContent(entry.unit == .seconds ? "Seconds" : "Reps") {
                     TextField("e.g. 8-12", text: $entry.targetText).multilineTextAlignment(.trailing)
                 }

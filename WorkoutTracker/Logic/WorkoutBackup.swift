@@ -111,11 +111,21 @@ struct WorkoutBackup: Codable {
               exerciseIDs.count == exercises.count, Set(library.map(\.id)).count == library.count,
               Set(resets.map(\.id)).count == resets.count, Set(slots.map(\.id)).count == slots.count,
               Set(sets.map(\.id)).count == sets.count,
-              slots.compactMap(\.parent).allSatisfy({ templateIDs.contains($0) }),
               exercises.compactMap(\.parent).allSatisfy({ sessionIDs.contains($0) }),
               sets.compactMap(\.parent).allSatisfy({ exerciseIDs.contains($0) }),
-              slots.allSatisfy({ (0...10000).contains($0.plannedSets) }),
-              library.allSatisfy({ (0...10000).contains($0.plannedSets) }) else { throw Failure.invalid }
+              library.allSatisfy({ (0...SessionFactory.maxSetsPerExercise).contains($0.plannedSets) }) else {
+            throw Failure.invalid
+        }
+        // Count the rows starting a workout would allocate, including the minimum
+        // one row for a zero-set prescription from an older archive.
+        var startingSets: [UUID: Int] = [:]
+        for slot in slots {
+            guard (0...SessionFactory.maxSetsPerExercise).contains(slot.plannedSets) else { throw Failure.invalid }
+            guard let parent = slot.parent else { continue }
+            guard templateIDs.contains(parent) else { throw Failure.invalid }
+            startingSets[parent, default: 0] += SessionFactory.startingSets(slot.plannedSets)
+            guard startingSets[parent, default: 0] <= 1_000 else { throw ImportLimits.Failure.tooLarge }
+        }
         if let preferences {
             try ImportLimits.check(preferences, bytes: 512_000, stringBytes: 65_536, containers: 16, separators: 10_000)
             guard (try? JSONDecoder().decode(GuidePreferences.self, from: preferences)) != nil else { throw Failure.invalid }

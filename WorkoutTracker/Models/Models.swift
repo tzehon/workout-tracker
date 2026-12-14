@@ -172,7 +172,7 @@ final class LibraryExercise {
         self.init(name: logged.name, unit: logged.unit, perSide: logged.perSide)
         cue = logged.cue
         setsText = logged.setsText
-        plannedSets = ProgressionParser.plannedSets(from: logged.setsText)
+        plannedSets = SessionFactory.startingSets(ProgressionParser.plannedSets(from: logged.setsText))
         targetText = logged.targetText
         restText = logged.restText
         tempo = logged.tempo

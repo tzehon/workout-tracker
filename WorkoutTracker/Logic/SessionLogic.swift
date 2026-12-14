@@ -2,6 +2,12 @@ import Foundation
 import SwiftData
 
 enum SessionFactory {
+    static let maxSetsPerExercise = 10
+
+    static func startingSets(_ planned: Int) -> Int {
+        min(max(1, planned), maxSetsPerExercise)
+    }
+
     /// Starts a new session for `template`, snapshotting each exercise with empty set rows.
     @discardableResult
     static func start(_ template: WorkoutTemplate, at date: Date = .now, context: ModelContext) -> WorkoutSession {
@@ -14,7 +20,7 @@ enum SessionFactory {
             let logged = SessionExercise(snapshotOf: exercise)
             logged.session = session
             session.exercises.append(logged)
-            for index in 0..<max(1, exercise.plannedSets) {
+            for index in 0..<startingSets(exercise.plannedSets) {
                 addSet(to: logged, order: index)
             }
         }
@@ -40,7 +46,7 @@ enum SessionFactory {
         let logged = SessionExercise(library: entry, order: (session.exercises.map(\.order).max() ?? -1) + 1)
         logged.session = session
         session.exercises.append(logged)
-        for index in 0..<max(1, entry.plannedSets) {
+        for index in 0..<startingSets(entry.plannedSets) {
             addSet(to: logged, order: index)
         }
         return logged
@@ -52,7 +58,7 @@ enum SessionFactory {
         exercise.apply(entry)
         for set in exercise.sets { context.delete(set) }
         exercise.sets.removeAll()
-        for index in 0..<max(1, entry.plannedSets) {
+        for index in 0..<startingSets(entry.plannedSets) {
             addSet(to: exercise, order: index)
         }
     }
