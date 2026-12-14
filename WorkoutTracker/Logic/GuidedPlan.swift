@@ -247,17 +247,26 @@ struct GuidedRun: Codable, Identifiable {
     var strength: [GuideInterval] {
         intervals.filter { !$0.step.fixed && $0.resolved?.loggable == true }
     }
-    // Count occurrences of the actual movement, including after a mid-workout swap.
-    func previousValue(for item: GuideInterval, from last: PastPerformance) -> Int? {
-        let rows = strength.filter { $0.move == item.move }
-        guard let index = rows.firstIndex(where: { $0.id == item.id }),
+    // Use the same identity and measurement as history, even across mid-session swaps.
+    private func occurrences(of move: GuideMove, library: [LibraryExercise]) -> [GuideInterval] {
+        let identity = GuidedHistory.identity(of: move, in: library)
+        return strength.filter { slot in
+            guard let other = slot.resolved, other.unit == move.unit, other.side == move.side else { return false }
+            return other.id == move.id || GuidedHistory.identity(of: other, in: library) == identity
+        }
+    }
+
+    func previousValue(for item: GuideInterval, from last: PastPerformance, library: [LibraryExercise]) -> Int? {
+        guard let move = item.resolved,
+              let index = occurrences(of: move, library: library).firstIndex(where: { $0.id == item.id }),
               last.setValues.indices.contains(index) else { return nil }
         return last.setValues[index]
     }
 
-    mutating func useLast(_ last: PastPerformance, for move: GuideMove) {
-        let rows = strength.filter { $0.move == move.id }
-        for (row, value) in zip(rows, last.setValues) where sets[row.id] == nil {
+    mutating func useLast(_ last: PastPerformance, for move: GuideMove, library: [LibraryExercise]) {
+        let rows = occurrences(of: move, library: library)
+        // Count aliases for positioning, but only fill the selected review section.
+        for (row, value) in zip(rows, last.setValues) where row.move == move.id && sets[row.id] == nil {
             sets[row.id] = value
         }
         if !last.ringSetting.isEmpty { marks[move.id] = last.ringSetting }

@@ -161,7 +161,7 @@ struct GuidedPlayer: View {
             }.font(.largeTitle).buttonStyle(.borderless)
             if let last = past.first {
                 Text("Last · " + Format.values(last.setValues, unit: move.unit)).font(.caption)
-                if let previous = run.previousValue(for: item, from: last) {
+                if let previous = run.previousValue(for: item, from: last, library: library) {
                     Button("Use last") { run.sets[item.id] = previous; persist() }
                 }
             }
@@ -268,7 +268,7 @@ struct GuideReview: View {
         return Section(move.name) {
             if let last {
                 Button("Use last · " + Format.values(last.setValues, unit: last.unit)) {
-                    run.useLast(last, for: move)
+                    run.useLast(last, for: move, library: library)
                 }
             }
             HStack {
