@@ -91,6 +91,40 @@ struct ContinuityTests {
         #expect(chart.first?.best == 8)
     }
 
+    @Test func backupRejectsInvalidRotationCountsBeforeReplacement() throws {
+        let container = try AppSchema.makeContainer(inMemory: true)
+        let db = container.mainContext
+        let reset = RotationReset(date: date, week: .a, weeksCompleted: 5)
+        db.insert(reset)
+        let backup = try WorkoutBackup(context: db)
+        let source = try JSONEncoder().encode(backup)
+        let object = try JSONSerialization.jsonObject(with: source)
+        var fields = try #require(object as? [String: Any])
+        var rows = try #require(fields["resets"] as? [[String: Any]])
+        try #require(rows.count == 1)
+        for count in [-1, Int.max] {
+            rows[0]["weeksCompleted"] = count
+            fields["resets"] = rows
+            let data = try JSONSerialization.data(withJSONObject: fields)
+            let invalid = try JSONDecoder().decode(WorkoutBackup.self, from: data)
+            // Exercise validation after the checksum has passed.
+            let file = try invalid.encoded()
+            #expect(throws: WorkoutBackup.Failure.self) { try WorkoutBackup.read(file) }
+            #expect(reset.weeksCompleted == 5)
+        }
+    }
+
+    @Test func legacyCounterAtMaximumStillAdvancesWeek() {
+        let id = UUID()
+        let engine = RotationEngine(weekA: [id], weekB: [UUID()])
+        let state = engine.state(for: [
+            RotationEvent(date: date, kind: .reset(to: .a, weeksCompleted: Int.max)),
+            RotationEvent(date: date.addingTimeInterval(1), kind: .completed(templateID: id))
+        ])
+        #expect(state.week == .b)
+        #expect(state.weeksCompleted == Int.max)
+    }
+
     @Test func fullBackupRestoresEditsBlankSetsAndUndo() throws {
         let container = try AppSchema.makeContainer(inMemory: true)
         let db = container.mainContext

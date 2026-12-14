@@ -62,7 +62,8 @@ struct RotationEngine: Sendable {
                 if Set(members).isSubset(of: state.completed) {
                     state.week = state.week.next
                     state.completed = []
-                    state.weeksCompleted += 1
+                    // An older store may predate backup validation. Still advance the week.
+                    if state.weeksCompleted < Int.max { state.weeksCompleted += 1 }
                     state.weekStartedAt = event.date
                 }
             }
