@@ -97,6 +97,14 @@ struct WorkoutBackup: Codable {
               sets.allSatisfy({ counts.contains($0.order) && counts.contains($0.value ?? 0) }),
               sessions.allSatisfy({ counts.contains($0.guidedDuration ?? 0) }) else { throw Failure.invalid }
 
+        for session in sessions {
+            switch (session.guidedWeek, session.guidedDay) {
+            case (nil, nil) where !session.guidedComplete: break
+            case let (week?, day?) where GuidedHistory.validWeeks.contains(week) && GuidedHistory.validDays.contains(day): break
+            default: throw Failure.invalid
+            }
+        }
+
         // Soft links may legitimately reference removed templates. Validate the
         // actual SwiftData relationships and reject ambiguous object identities.
         guard templateIDs.count == templates.count, sessionIDs.count == sessions.count,
@@ -115,7 +123,8 @@ struct WorkoutBackup: Codable {
         if let draft {
             try ImportLimits.check(draft, bytes: 512_000, stringBytes: 65_536, containers: 2_000, separators: 30_000)
             guard let run = try? JSONDecoder().decode(GuidedRun.self, from: draft),
-                  (0...3).contains(run.day), run.week > 0, (1...120).contains(run.intervals.count),
+                  GuidedHistory.validDays.contains(run.day), GuidedHistory.validWeeks.contains(run.week),
+                  (1...120).contains(run.intervals.count),
                   (0...run.intervals.count).contains(run.index), (0...86400).contains(run.remaining),
                   (0...31536000).contains(run.elapsed),
                   run.sets.allSatisfy({ run.intervals.indices.contains($0.key) && counts.contains($0.value) }),

@@ -20,8 +20,17 @@ enum GuideCache {
 }
 
 struct TrainView: View {
-    @Query private var library: [LibraryExercise]
     @Query private var sessions: [WorkoutSession]
+
+    var body: some View {
+        TrainingScheduleView(sessions: sessions, history: GuidedHistory.Schedule(sessions))
+    }
+}
+
+private struct TrainingScheduleView: View {
+    let sessions: [WorkoutSession]
+    let history: GuidedHistory.Schedule
+    @Query private var library: [LibraryExercise]
     @State private var preferences = GuideCache.load("preferences", as: GuidePreferences.self) ?? GuidePreferences()
     @State private var draft = GuideCache.load("session", as: GuidedRun.self)
     @State private var selectedDay: Int?
@@ -34,9 +43,9 @@ struct TrainView: View {
     @State private var report = ""
     @Environment(\.modelContext) private var context
 
-    private var current: Int { GuidedHistory.currentWeek(sessions) }
+    private var current: Int { history.currentWeek }
     private var week: Int { previewWeek ?? current }
-    private var done: Set<Int> { GuidedHistory.completed(sessions, week: week) }
+    private var done: Set<Int> { history.completed(week: week) }
     private var day: Int { selectedDay ?? (0...3).first { !done.contains($0) } ?? 0 }
     private func plan(_ d: Int) -> GuidePlan? {
         GuideCatalog.shared.plan(week: week, day: d, mode: preferences.mode(d))

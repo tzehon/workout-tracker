@@ -64,7 +64,7 @@ struct GuidedPlanTests {
         #expect(saved.sortedExercises.first?.loggedValues == [8])
         #expect(saved.sortedExercises.first?.ringSetting == "0.75")
         #expect(RotationEngine.events(sessions: [saved], resets: []).isEmpty)
-        #expect(GuidedHistory.completed([saved], week: 1) == Set([2]))
+        #expect(GuidedHistory.Schedule([saved]).completed(week: 1) == Set([2]))
         let duplicate = try GuidedHistory.record(run, complete: true, in: db)
         #expect(duplicate.id == saved.id)
         var logs = [saved]
@@ -72,9 +72,9 @@ struct GuidedPlanTests {
             let other = GuidedRun(plan: plan, day: day, week: 1, preferences: GuidePreferences())
             logs.append(try GuidedHistory.record(other, complete: day != 3, in: db))
         }
-        #expect(GuidedHistory.currentWeek(logs) == 1)
+        #expect(GuidedHistory.Schedule(logs).currentWeek == 1)
         logs.last?.guidedComplete = true
-        #expect(GuidedHistory.currentWeek(logs) == 2)
+        #expect(GuidedHistory.Schedule(logs).currentWeek == 2)
     }
 
     @Test func useLastPreservesSkippedSetsAndCurrentEntries() throws {
@@ -254,6 +254,39 @@ struct GuidedPlanTests {
         #expect(move.progression(after: [same, same], sets: 3, mark: "0.5") == "lring")
     }
 
+    @Test func scheduleStopsAtFirstGapAndValidatesRestoredSlots() throws {
+        let container = try AppSchema.makeContainer(inMemory: true)
+        let db = container.mainContext
+        var sessions: [WorkoutSession] = []
+        for week in (1...50).reversed() {
+            for day in 0...3 {
+                let log = WorkoutSession(templateID: nil, templateName: "Train", colorName: "teal", startedAt: .now)
+                log.guidedWeek = week
+                log.guidedDay = day
+                log.guidedComplete = true
+                log.finishedAt = .now
+                sessions.append(log)
+            }
+        }
+        #expect(GuidedHistory.Schedule(sessions).currentWeek == 51)
+        let gap = try #require(sessions.first { $0.guidedWeek == 20 && $0.guidedDay == 2 })
+        gap.isImported = true
+        let schedule = GuidedHistory.Schedule(sessions + sessions)
+        #expect(schedule.currentWeek == 20)
+        #expect(schedule.completed(week: 20) == Set([0, 1, 3]))
+        #expect(schedule.completed(week: 50).count == 4)
+
+        db.insert(gap)
+        for (week, day) in [(0, 1), (Int.max, 0), (2, -1), (1, 4)] {
+            gap.guidedWeek = week
+            gap.guidedDay = day
+            #expect(throws: WorkoutBackup.Failure.self) { try WorkoutBackup(context: db) }
+        }
+        gap.guidedWeek = 2
+        gap.guidedDay = nil
+        #expect(throws: WorkoutBackup.Failure.self) { try WorkoutBackup(context: db) }
+    }
+
     @Test func promotionRequiresMatchingSetup() throws {
         let move = try #require(catalog.move("ringpull"))
         let previous = PastPerformance(date: .now, setValues: [10,10,10], unit: .reps, ringSetting: "0.5")
@@ -278,6 +311,6 @@ struct GuidedPlanTests {
         let logs = try container.mainContext.fetch(FetchDescriptor<WorkoutSession>())
         #expect(logs.first?.sortedExercises.first?.loggedValues == [7])
         #expect(logs.first?.reachCM == 18.5)
-        #expect(GuidedHistory.completed(logs, week: 1).isEmpty)
+        #expect(GuidedHistory.Schedule(logs).completed(week: 1).isEmpty)
     }
 }
