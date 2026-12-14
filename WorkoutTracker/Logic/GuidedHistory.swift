@@ -13,8 +13,20 @@ enum GuidedHistory {
         return week
     }
 
+    static func linkedEntry(for move: GuideMove, in library: [LibraryExercise]) -> LibraryExercise? {
+        if let source = move.sourceID { return library.first { $0.id == source } }
+        return library.first { $0.guideKey == move.id } ?? library.first {
+            $0.guideKey == nil && $0.name.caseInsensitiveCompare(move.library) == .orderedSame
+                && $0.unit == move.unit && $0.perSide == move.side
+        }
+    }
+
+    static func identity(of move: GuideMove, in library: [LibraryExercise]) -> String {
+        (move.sourceID ?? linkedEntry(for: move, in: library)?.id)?.uuidString ?? move.id
+    }
+
     static func previous(_ move: GuideMove, sessions: [WorkoutSession], library: [LibraryExercise]) -> [PastPerformance] {
-        let id = move.sourceID ?? library.first { $0.guideKey == move.id }?.id
+        let id = move.sourceID ?? linkedEntry(for: move, in: library)?.id
         return sessions.filter(\.isFinished).sorted { $0.startedAt > $1.startedAt }.compactMap { log in
             PerformanceLookup.performance(in: log) { exercise in
                 exercise.unit == move.unit && exercise.perSide == move.side &&
@@ -44,18 +56,23 @@ enum GuidedHistory {
         log.reachCM = number(run.reach)
         log.note = run.note
         context.insert(log)
-        for (order, key) in run.loggedIDs.enumerated() {
-            guard let move = run.strength.first(where: { $0.move == key })?.resolved else { continue }
-            let rows = run.strength.filter { $0.move == key }
-            let linked: LibraryExercise?
-            if let source = move.sourceID {
-                linked = library.first { $0.id == source }
+        // Keep snapshots distinct but preserve A → alias → A ordering for the same exercise.
+        var groups: [[GuideInterval]] = []
+        var latest: [String: Int] = [:]
+        for slot in run.strength {
+            guard let move = slot.resolved else { continue }
+            let id = identity(of: move, in: library)
+            if let index = latest[id], groups[index].first?.move == slot.move {
+                groups[index].append(slot)
             } else {
-                linked = library.first { $0.guideKey == key } ?? library.first {
-                    $0.guideKey == nil && $0.name.caseInsensitiveCompare(move.library) == .orderedSame
-                        && $0.unit == move.unit && $0.perSide == move.side
-                }
+                latest[id] = groups.count
+                groups.append([slot])
             }
+        }
+        for (order, rows) in groups.enumerated() {
+            guard let move = rows.first?.resolved else { continue }
+            let key = move.id
+            let linked = linkedEntry(for: move, in: library)
             let entry = linked ?? LibraryExercise(name: move.library, unit: move.unit, perSide: move.side)
             if linked == nil {
                 if let source = move.sourceID { entry.id = source }

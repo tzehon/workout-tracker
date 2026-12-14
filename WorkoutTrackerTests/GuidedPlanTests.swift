@@ -98,11 +98,11 @@ struct GuidedPlanTests {
         #expect(manual?.setValues == expected)
 
         var next = GuidedRun(plan: plan, day: 0, week: 1, preferences: GuidePreferences())
-        #expect(rows.map { next.previousValue(for: $0, from: last) } == expected)
-        next.useLast(last, for: move)
+        #expect(rows.map { next.previousValue(for: $0, from: last, library: library) } == expected)
+        next.useLast(last, for: move, library: library)
         #expect(rows.map { next.sets[$0.id] } == expected)
         next.sets[rows[0].id] = 9
-        next.useLast(last, for: move)
+        next.useLast(last, for: move, library: library)
         #expect(next.sets[rows[0].id] == 9)
     }
 
@@ -142,7 +142,7 @@ struct GuidedPlanTests {
         var run = GuidedRun(plan: plan, day: 2, week: 1, preferences: preferences)
         run.marks[pull.id] = "0.75"
         let last = PastPerformance(date: .now, setValues: [8], unit: press.unit, ringSetting: "6.5")
-        run.useLast(last, for: press)
+        run.useLast(last, for: press, library: [])
 
         run.applyMarkChanges(from: preferences.marks, to: [pull.id: "1", "easyrow": "5", "dip": "7"])
         #expect(run.marks["easyrow"] == "5")
@@ -185,6 +185,36 @@ struct GuidedPlanTests {
         #expect(points.first?.sets == [7, 9])
         #expect(points.first?.total == 16)
         #expect(points.first?.best == 9)
+    }
+
+    @Test func useLastCountsAliasesInWorkoutOrder() throws {
+        let container = try AppSchema.makeContainer(inMemory: true)
+        let db = container.mainContext
+        let plan = try #require(catalog.plan(week: 1, day: 0, mode: "standard"))
+        let move = try #require(catalog.move("pull"))
+        let entry = LibraryExercise(name: move.library, unit: move.unit, perSide: move.side)
+        entry.guideKey = move.id
+        db.insert(entry)
+        let alias = GuideMove.snapshot(entry)
+        let last = PastPerformance(date: .now, setValues: [8, 7, 6], unit: move.unit, ringSetting: "")
+        var run = GuidedRun(plan: plan, day: 0, week: 1, preferences: GuidePreferences())
+        let rows = run.strength.filter { $0.move == move.id }
+        try #require(rows.count == 3)
+        run.sets[rows[0].id] = 10
+        run.change(base: move.id, to: alias)
+        let second = run.intervals[rows[1].id]
+        #expect(run.previousValue(for: second, from: last, library: [entry]) == 7)
+        run.useLast(last, for: alias, library: [entry])
+        let expected: [Int?] = [10, 7, 6]
+        #expect(rows.map { run.sets[$0.id] } == expected)
+
+        run.sets[rows[2].id] = nil
+        run.change(base: move.id, to: move)
+        run.useLast(last, for: move, library: [entry])
+        #expect(rows.map { run.sets[$0.id] } == expected)
+        let saved = try GuidedHistory.record(run, complete: true, in: db)
+        let past = GuidedHistory.previous(move, sessions: [saved], library: [entry])
+        #expect(past.first?.setValues == expected)
     }
 
     @Test func promotionRequiresMatchingSetup() throws {
