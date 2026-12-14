@@ -102,9 +102,8 @@ struct GuidedPlayer: View {
         .onChange(of: phase) { _, value in
             if value == .active { tick() } else { persist() }
         }
-        .onChange(of: preferences.marks) { _, marks in
-            for (key, mark) in marks { run.marks[key] = mark }
-            for key in Array(run.marks.keys) where marks[key] == nil { run.marks[key] = nil }
+        .onChange(of: preferences.marks) { previous, updated in
+            run.applyMarkChanges(from: previous, to: updated)
             persist()
         }
         .task {

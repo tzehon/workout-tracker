@@ -263,6 +263,13 @@ struct GuidedRun: Codable, Identifiable {
         if !last.ringSetting.isEmpty { marks[move.id] = last.ringSetting }
     }
 
+    // Review and Use last can override a mark just for this run.
+    mutating func applyMarkChanges(from previous: [String: String], to updated: [String: String]) {
+        for key in Set(previous.keys).union(updated.keys) where previous[key] != updated[key] {
+            marks[key] = updated[key]
+        }
+    }
+
     var loggedIDs: [String] {
         var ids: [String] = []
         for item in strength where !ids.contains(item.move) { ids.append(item.move) }

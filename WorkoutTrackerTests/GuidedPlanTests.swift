@@ -132,6 +132,30 @@ struct GuidedPlanTests {
         #expect(last.first?.values == [8])
     }
 
+    @Test func changingPreferencesPreservesSessionRingMarks() throws {
+        let container = try AppSchema.makeContainer(inMemory: true)
+        let plan = try #require(catalog.plan(week: 1, day: 2, mode: "standard"))
+        let pull = try #require(catalog.move("ringpull"))
+        let press = try #require(catalog.move("archerpush"))
+        var preferences = GuidePreferences()
+        preferences.marks = [pull.id: "1", "easyrow": "3", "incline": "4"]
+        var run = GuidedRun(plan: plan, day: 2, week: 1, preferences: preferences)
+        run.marks[pull.id] = "0.75"
+        let last = PastPerformance(date: .now, setValues: [8], unit: press.unit, ringSetting: "6.5")
+        run.useLast(last, for: press)
+
+        run.applyMarkChanges(from: preferences.marks, to: [pull.id: "1", "easyrow": "5", "dip": "7"])
+        #expect(run.marks["easyrow"] == "5")
+        #expect(run.marks["dip"] == "7")
+        #expect(run.marks["incline"] == nil)
+        #expect(run.mark(pull) == "0.75")
+        #expect(run.mark(press) == "6.5")
+
+        let saved = try GuidedHistory.record(run, complete: true, in: container.mainContext)
+        #expect(saved.exercises.first { $0.name == pull.library }?.ringSetting == "0.75")
+        #expect(saved.exercises.first { $0.name == press.library }?.ringSetting == "6.5")
+    }
+
     @Test func promotionRequiresMatchingSetup() throws {
         let move = try #require(catalog.move("ringpull"))
         let previous = PastPerformance(date: .now, setValues: [10,10,10], unit: .reps, ringSetting: "0.5")
