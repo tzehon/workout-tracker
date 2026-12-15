@@ -123,7 +123,7 @@ struct GuidedPlayer: View {
             MoveSetup(move: move, mark: run.mark(move))
             dial(item)
             if move.loggable && !item.step.fixed { setControls(item, move) }
-            Button(move.video.isEmpty ? "Exercise & swaps" : "Video & variations", systemImage: "play.circle") { pause(); guide = item }
+            Button(move.video.isEmpty ? "Exercise & swaps" : "Video & variations", systemImage: move.video.isEmpty ? "info.circle" : "play.circle") { pause(); guide = item }
                 .accessibilityIdentifier("guideVideo")
             Text(move.cue).font(.subheadline).foregroundStyle(.secondary)
         }
@@ -270,8 +270,8 @@ struct GuideReview: View {
                 }
             }
             HStack {
-                ForEach(rows) { row in
-                    TextField("Set \(row.round)", text: Binding(
+                ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                    TextField("Set \(index + 1)", text: Binding(
                         get: { run.sets[row.id].map { String($0) } ?? "" },
                         set: { run.sets[row.id] = Int($0.filter(\.isNumber).prefix(3)) }
                     )).keyboardType(.numberPad).textFieldStyle(.roundedBorder)

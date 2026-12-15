@@ -45,7 +45,7 @@ struct GuideDirectory: View {
                                              step: GuideStep(move.id, 0, fixed: true), move: move.id)
                 } label: {
                     HStack {
-                        Image(systemName: "play.circle").font(.title2)
+                        Image(systemName: move.video.isEmpty ? "info.circle" : "play.circle").font(.title2)
                         VStack(alignment: .leading) {
                             Text(move.name)
                             Text(move.group + " · " + move.prescription).font(.caption).foregroundStyle(.secondary)
@@ -55,7 +55,7 @@ struct GuideDirectory: View {
             }
         }
         .searchable(text: $query, prompt: "Find an exercise")
-        .navigationTitle("Exercise videos")
+        .navigationTitle("Exercise guides")
         .sheet(item: $selected) { MoveGuide(item: $0, preferences: $preferences) }
     }
 }
@@ -87,7 +87,7 @@ struct MoveGuide: View {
                             Link("Open on YouTube", destination: move.demo)
                         }
                     } footer: {
-                        Text(move.video.isEmpty ? "No video is linked to this library entry." : "Video playback requires an internet connection.")
+                        Text(move.video.isEmpty ? "No video is linked to this exercise." : "Video playback requires an internet connection.")
                     }
                     if !item.step.fixed { swaps(base, move) }
                     if !move.height.isEmpty {

@@ -95,6 +95,24 @@ Launch **Train** to use Rings & Running. The standard schedule has three 30-minu
 - Use **Save & exit** to keep a single draft on the phone. **Finish** opens review. Check **Count as complete** for a finished session. Partial sessions still appear in History. Blank sets remain unlogged.
 - The catalogue, schedule and log work offline. Opening a demonstration contacts YouTube. The website and iPhone use separate stores.
 
+### Five-minute pancake finisher
+
+On the standard Monday and Friday sessions, do adductor rock-backs for one minute per side. Spend 30 seconds hinging forward in a seated straddle, then 30 seconds lifting your heels with your legs together in Week A or apart in Week B. Alternate a 30-second pancake hold and 30 seconds sitting tall in a straddle twice.
+
+### Pancake + Run
+
+On Sunday, **Progressive pancake** starts with a five-minute walk, then 20 minutes of pancake work, a 30-minute conversational run and a five-minute cool-down. **With accessories** follows the same sequence. Run/walk replaces the steady run with six rounds of four minutes jogging and one minute walking. Incline walking replaces the run with a walk. **Original routine** places 10 minutes of pancake mobility before a 40-minute run.
+
+Roll the feet for one minute, then stretch the calves for one minute per position with toes forward, slightly out and slightly in. Switch sides halfway through each minute. Follow the timer for the remaining sets and recovery. Log actual reps and leave skipped sets blank.
+
+| Guided weeks | Tailor’s Pose | Straddle J-Curl | Pancake Lifts |
+|---|---|---|---|
+| 1–2 | 3 × 6 | 3 × 4 | 2 × 5 |
+| 3–4 | 3 × 8 | 3 × 5 | 2 × 6 |
+| 5 onward | 4 × 8 | 4 × 5 | 3 × 6 |
+
+The targets follow the guided week. Use a comfortable range, start J-Curls unloaded and take extra rest as needed. Record reach in centimetres at review to track changes.
+
 ### Optional device features
 
 Use a development team with HealthKit access and automatic signing for both the app and the embedded TrainingTimer widget. The widget bundle ID must begin with the app bundle ID. Regenerate with `make project` after changing either ID.
