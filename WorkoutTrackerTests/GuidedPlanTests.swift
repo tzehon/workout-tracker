@@ -32,15 +32,19 @@ struct GuidedPlanTests {
         }
     }
 
-    @Test func fridayUsesTheBarAndStillAllowsRingSwaps() throws {
-        for (week, bar, rings) in [(1, "pull", "ringpull"), (2, "chin", "ringchin")] {
-            for mode in ["standard", "balanced"] {
+    @Test func fridayAlternatesBarPullUpsAndRingChinUps() throws {
+        for mode in ["standard", "balanced"] {
+            for week in 1...8 {
                 let plan = try #require(catalog.plan(week: week, day: 2, mode: mode))
-                let pulls = plan.timeline().filter { $0.block == "Vertical bar pull" && $0.move != "rest" }
-                #expect(pulls.map(\.move) == Array(repeating: bar, count: 3))
-                #expect(pulls.allSatisfy { $0.resolved?.height.isEmpty == true })
-                let swapped = plan.timeline(choices: [bar: rings])
-                #expect(swapped.filter { $0.move == rings }.count == 3)
+                let expected = week.isMultiple(of: 2) ? "ringchin" : "pull"
+                let block = try #require(plan.blocks.dropFirst().first)
+                let pulls = plan.timeline().filter { $0.block == block.name && $0.move != "rest" }
+                #expect(pulls.map(\.move) == Array(repeating: expected, count: 3))
+                let move = try #require(pulls.first?.resolved)
+                #expect(move.height.isEmpty == (expected == "pull"))
+                let alternative = week.isMultiple(of: 2) ? "chin" : "ringpull"
+                let swapped = plan.timeline(choices: [expected: alternative])
+                #expect(swapped.filter { $0.move == alternative }.count == 3)
             }
         }
     }
