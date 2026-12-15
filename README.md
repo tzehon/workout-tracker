@@ -16,7 +16,7 @@ from Day A/B of the flexibility table in **Training / Press**.
 
 The **Train** tab adds an independent guided plan. Choose three 30-minute weekday sessions and a 60-minute weekend session, with alternating A/B progressions. Preview 87 exercises, set ring marks, use the timer and review your reps or seconds. Guided sessions share History and Progress with the original programme.
 
-On the standard plan, Monday and Friday use bar pull-ups in Week A. Week B uses bar chin-ups on Monday and ring chin-ups on Friday. Both days end with five minutes of pancake mobility. Sunday starts with a five-minute walk, then 20 minutes of progressive pancake work, 30 minutes of cardio and a five-minute cool-down. Choose **Original routine** on Sunday for 10 minutes of mobility before a 40-minute run.
+On the standard plan, Monday and Friday use bar pull-ups in Week A. Week B uses bar chin-ups on Monday and ring chin-ups on Friday. Both days end with five minutes of pancake mobility. Sunday starts with 20 minutes of progressive pancake work, then a five-minute walk, 30 minutes of cardio and a five-minute cool-down. Choose **Original routine** on Sunday for 10 minutes of mobility, a five-minute walk and a 40-minute run.
 
 Plans and logs stay on the phone. Videos stream on demand. See [guided setup](docs/setup.md#guided-training-on-iphone) for the optional Lock Screen timer, notification alerts and Apple Health export.
 

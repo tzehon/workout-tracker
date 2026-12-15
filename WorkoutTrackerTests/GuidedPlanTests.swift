@@ -63,7 +63,7 @@ struct GuidedPlanTests {
             }
             for mode in ["standard", "balanced", "interval", "incline"] {
                 let plan = try #require(catalog.plan(week: week, day: 3, mode: mode))
-                #expect(plan.blocks.map(\.duration) == [300, 240, 300, 480, 180, 1800, 300])
+                #expect(plan.blocks.map(\.duration) == [240, 300, 480, 180, 300, 1800, 300])
                 let cardio = mode == "incline" ? "inclinewalk" : "jog"
                 #expect(plan.blocks.dropFirst(5).first?.steps.first?.base == cardio)
                 #expect(plan.blocks.last?.name == "Cool-down")
@@ -81,7 +81,7 @@ struct GuidedPlanTests {
             }
         }
         let classic = try #require(catalog.plan(week: 1, day: 3, mode: "classic"))
-        #expect(classic.blocks.map(\.duration) == [300, 600, 2400, 300])
+        #expect(classic.blocks.map(\.duration) == [600, 300, 2400, 300])
     }
 
     @Test func sundayTimerAndDraftKeepTheirPrescription() throws {
@@ -89,9 +89,8 @@ struct GuidedPlanTests {
         let start = Date(timeIntervalSince1970: 1_800_000_000)
         var run = GuidedRun(plan: plan, day: 3, week: 1, preferences: GuidePreferences(), now: start)
         run.resume(at: start)
-        run.catchUp(at: start.addingTimeInterval(300))
         #expect(run.current?.move == "footRoll")
-        run.catchUp(at: start.addingTimeInterval(540))
+        run.catchUp(at: start.addingTimeInterval(240))
         let first = try #require(run.current)
         #expect(first.resolved?.prescription == "6 reps")
         run.sets[first.id] = 6
@@ -103,6 +102,9 @@ struct GuidedPlanTests {
         run.change(base: "tailorReps", to: GuideMove.snapshot(swap))
         #expect(run.current?.resolved?.target == "6")
         #expect(run.strength.last { $0.step.base == "tailorReps" }?.resolved?.target == "10")
+        run.catchUp(at: start.addingTimeInterval(1200))
+        #expect(run.current?.move == "walk")
+        #expect(run.current?.block == "Warm-up")
         run.catchUp(at: start.addingTimeInterval(1500))
         #expect(run.current?.move == "jog")
         run.catchUp(at: start.addingTimeInterval(3300))
