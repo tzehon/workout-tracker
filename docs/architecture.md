@@ -287,7 +287,7 @@ flowchart TD
     History -->|Explicit export| Health[Apple Health]
 ```
 
-- For Sunday, the bundled standard, run/walk and incline plans supply the cardio portion. `GuideCatalog.plan` inserts timed pancake blocks after the walking warm-up and before cardio based on the guided week. Classic remains self-contained. Optional step reps apply only to the programmed movement, so a draft preserves its targets and a library swap keeps its own prescription.
+- For Sunday, the bundled standard, run/walk and incline plans supply the cardio portion. `GuideCatalog.plan` uses the guided week to place timed pancake blocks before the walking warm-up. Classic remains self-contained. Optional step reps apply only to the programmed movement, so a draft preserves its targets and a library swap keeps its own prescription.
 - `GuidedPlan.swift` expands blocks and rounds into indexed intervals. The run snapshot holds its own interval durations, choices, notes and marks. The clock consumes elapsed wall time, including missed boundaries, and excludes time spent paused. Skipping saves only elapsed time.
 - `GuideCache` stores preferences and one resumable run locally. A guided finish saves once per run ID. The original rotation ignores these sessions because their template ID is nil. Guided weeks advance from distinct completed day indices. Repeats and partial workouts do not fill another slot. Week nine starts a new A rotation.
 - `GuidedHistory` links an existing compatible library row by stable guide key, or initially by matching name, unit and side. New exercises get their own library row when first logged. Optional fields and default values support existing stores. Session rows retain their logged prescriptions even after later configuration changes.

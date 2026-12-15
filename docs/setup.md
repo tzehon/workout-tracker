@@ -101,9 +101,9 @@ On the standard Monday and Friday sessions, do adductor rock-backs for one minut
 
 ### Pancake + Run
 
-On Sunday, **Progressive pancake** starts with a five-minute walk, then 20 minutes of pancake work, a 30-minute conversational run and a five-minute cool-down. **With accessories** follows the same sequence. Run/walk replaces the steady run with six rounds of four minutes jogging and one minute walking. Incline walking replaces the run with a walk. **Original routine** places 10 minutes of pancake mobility before a 40-minute run.
+On Sunday, **Progressive pancake** starts with 20 minutes of pancake work, then a five-minute warm-up walk, a 30-minute conversational run and a five-minute cool-down. **With accessories** follows the same sequence. Run/walk replaces the steady run with six rounds of four minutes jogging and one minute walking. Incline walking replaces the run with a walk. **Original routine** places 10 minutes of pancake mobility before a five-minute walk and a 40-minute run.
 
-Roll the feet for one minute, then stretch the calves for one minute per position with toes forward, slightly out and slightly in. Switch sides halfway through each minute. Follow the timer for the remaining sets and recovery. Log actual reps and leave skipped sets blank.
+Start gently. Roll the feet for one minute, then stretch the calves for one minute per position with toes forward, slightly out and slightly in. Switch sides halfway through each minute. Follow the timer for the remaining sets and recovery. Log actual reps and leave skipped sets blank.
 
 | Guided weeks | Tailor’s Pose | Straddle J-Curl | Pancake Lifts |
 |---|---|---|---|

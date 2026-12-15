@@ -163,12 +163,10 @@ struct GuideCatalog: Decodable {
         let key = "\(a ? 1 : 2)-\(day)-"
         guard let main = plans[key + "standard"] else { return nil }
         let selected = plans[key + mode] ?? main
-        // Classic already includes the shorter mobility block after its walking warm-up.
+        // Classic already starts with its own shorter mobility block.
         if day == 3 && mode != "classic" {
-            var blocks = selected.blocks
-            guard !blocks.isEmpty else { return nil }
-            blocks.insert(contentsOf: pancakeBlocks(week: week), at: 1)
-            return GuidePlan(name: selected.name, gym: selected.gym, blocks: blocks)
+            return GuidePlan(name: selected.name, gym: selected.gym,
+                             blocks: pancakeBlocks(week: week) + selected.blocks)
         }
         guard mode == "balanced" else { return selected }
         var blocks = [GuideBlock(name: "Warm-up", rounds: 1, steps: [
