@@ -8,10 +8,14 @@ struct GuidedPlanTests {
     let catalog = GuideCatalog.shared
 
     @Test func allDaysAndModesStayInBudget() throws {
-        #expect(catalog.moves.count == 82)
+        #expect(catalog.moves.count == 87)
         #expect(catalog.plans.count == 24)
         for move in catalog.moves {
-            #expect(move.video.count == 11)
+            if ["footRoll", "straddleCurl"].contains(move.id) {
+                #expect(!move.cue.isEmpty)
+            } else {
+                #expect(move.video.count == 11)
+            }
             #expect(move.swaps.allSatisfy { catalog.move($0) != nil })
         }
         for week in 1...8 {
@@ -26,6 +30,82 @@ struct GuidedPlanTests {
                 }
             }
         }
+    }
+
+    @Test func fridayUsesTheBarAndStillAllowsRingSwaps() throws {
+        for (week, bar, rings) in [(1, "pull", "ringpull"), (2, "chin", "ringchin")] {
+            for mode in ["standard", "balanced"] {
+                let plan = try #require(catalog.plan(week: week, day: 2, mode: mode))
+                let pulls = plan.timeline().filter { $0.block == "Vertical bar pull" && $0.move != "rest" }
+                #expect(pulls.map(\.move) == Array(repeating: bar, count: 3))
+                #expect(pulls.allSatisfy { $0.resolved?.height.isEmpty == true })
+                let swapped = plan.timeline(choices: [bar: rings])
+                #expect(swapped.filter { $0.move == rings }.count == 3)
+            }
+        }
+    }
+
+    @Test func pancakeFinishersAndSundayProgression() throws {
+        for week in 1...9 {
+            for day in [0, 2] {
+                let plan = try #require(catalog.plan(week: week, day: day, mode: "standard"))
+                let finish = try #require(plan.blocks.last)
+                #expect(finish.name == "Pancake mobility")
+                #expect(finish.duration == 300)
+                #expect(finish.steps.map(\.base) == [
+                    "rock", "rock", "hinge", week.isMultiple(of: 2) ? "straddle" : "compression",
+                    "fold", "tall", "fold", "tall"
+                ])
+            }
+            for mode in ["standard", "balanced", "interval", "incline"] {
+                let plan = try #require(catalog.plan(week: week, day: 3, mode: mode))
+                #expect(plan.blocks.map(\.duration) == [300, 240, 300, 480, 180, 1800, 300])
+                let cardio = mode == "incline" ? "inclinewalk" : "jog"
+                #expect(plan.blocks.dropFirst(5).first?.steps.first?.base == cardio)
+                #expect(plan.blocks.last?.name == "Cool-down")
+                let run = GuidedRun(plan: plan, day: 3, week: week, preferences: GuidePreferences())
+                #expect(run.reviewMoves.map(\.name) == [
+                    "Rolling the feet", "Calf Stretch", "Tailor’s Pose", "Straddle J-Curl", "Pancake Lifts"
+                ])
+                let counts = run.reviewMoves.map { move in run.strength.filter { $0.move == move.id }.count }
+                #expect(counts == (week < 5 ? [1, 3, 3, 3, 2] : [1, 3, 4, 4, 3]))
+                let reps = run.reviewMoves.suffix(3).map(\.target)
+                #expect(reps == (week <= 2 ? ["6", "4", "5"] : ["8", "5", "6"]))
+                #expect(run.reviewMoves.suffix(3).map(\.tempo) == ["2310", "6240", "1013"])
+                let angles = run.strength.filter { $0.move == "calfAngles" }
+                #expect(Set(angles.map(\.step.note)).count == 3)
+            }
+        }
+        let classic = try #require(catalog.plan(week: 1, day: 3, mode: "classic"))
+        #expect(classic.blocks.map(\.duration) == [300, 600, 2400, 300])
+    }
+
+    @Test func sundayTimerAndDraftKeepTheirPrescription() throws {
+        let plan = try #require(catalog.plan(week: 1, day: 3, mode: "standard"))
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        var run = GuidedRun(plan: plan, day: 3, week: 1, preferences: GuidePreferences(), now: start)
+        run.resume(at: start)
+        run.catchUp(at: start.addingTimeInterval(300))
+        #expect(run.current?.move == "footRoll")
+        run.catchUp(at: start.addingTimeInterval(540))
+        let first = try #require(run.current)
+        #expect(first.resolved?.prescription == "6 reps")
+        run.sets[first.id] = 6
+        run = try JSONDecoder().decode(GuidedRun.self, from: JSONEncoder().encode(run))
+        #expect(run.current?.resolved?.prescription == "6 reps")
+        #expect(run.sets[first.id] == 6)
+        let swap = LibraryExercise(name: "Alternate")
+        swap.targetText = "10"
+        run.change(base: "tailorReps", to: GuideMove.snapshot(swap))
+        #expect(run.current?.resolved?.target == "6")
+        #expect(run.strength.last { $0.step.base == "tailorReps" }?.resolved?.target == "10")
+        run.catchUp(at: start.addingTimeInterval(1500))
+        #expect(run.current?.move == "jog")
+        run.catchUp(at: start.addingTimeInterval(3300))
+        #expect(run.current?.block == "Cool-down")
+        run.catchUp(at: start.addingTimeInterval(3600))
+        #expect(run.finished)
+        #expect(run.elapsed == 3600)
     }
 
     @Test func timerAccountsForPausesAndSkippedTime() throws {
@@ -51,12 +131,12 @@ struct GuidedPlanTests {
         let db = container.mainContext
         try Seeder.seed(context: db)
         let plan = try #require(catalog.plan(week: 1, day: 2, mode: "standard"))
-        var run = GuidedRun(plan: plan, day: 2, week: 1, preferences: GuidePreferences())
+        var run = GuidedRun(plan: plan, day: 2, week: 1, preferences: GuidePreferences(choices: ["pull": "ringpull"]))
         let first = try #require(run.strength.first)
         run.sets[first.id] = 8
         run.marks["ringpull"] = "0.75"
         run.reach = "31.5"
-        run.change(base: "ringpull", to: "lring")
+        run.change(base: "pull", to: "lring")
         #expect(run.strength.first?.move == "ringpull")
         #expect(run.strength.contains { $0.move == "lring" })
         let saved = try GuidedHistory.record(run, complete: true, in: db)
@@ -138,6 +218,7 @@ struct GuidedPlanTests {
         let pull = try #require(catalog.move("ringpull"))
         let press = try #require(catalog.move("archerpush"))
         var preferences = GuidePreferences()
+        preferences.choices["pull"] = pull.id
         preferences.marks = [pull.id: "1", "easyrow": "3", "incline": "4"]
         var run = GuidedRun(plan: plan, day: 2, week: 1, preferences: preferences)
         run.marks[pull.id] = "0.75"
@@ -226,11 +307,11 @@ struct GuidedPlanTests {
         entry.guideKey = move.id
         db.insert(entry)
         let alias = GuideMove.snapshot(entry)
-        var run = GuidedRun(plan: plan, day: 2, week: 1, preferences: GuidePreferences())
+        var run = GuidedRun(plan: plan, day: 2, week: 1, preferences: GuidePreferences(choices: ["pull": "ringpull"]))
         let rows = run.strength.filter { $0.move == move.id }
         try #require(rows.count == 3)
         run.sets[rows[0].id] = 10
-        run.change(base: move.id, to: alias)
+        run.change(base: "pull", to: alias)
         run.marks[move.id] = "0.5"
         run.marks[alias.id] = "1"
         run.sets[rows[1].id] = 11
@@ -241,7 +322,7 @@ struct GuidedPlanTests {
         #expect(last.values == [10, 11, 12])
         #expect(move.progression(after: [last, last], sets: 3, mark: "0.5") == nil)
         #expect(move.progression(after: [last, last], sets: 3, mark: "") == nil)
-        var next = GuidedRun(plan: plan, day: 2, week: 1, preferences: GuidePreferences())
+        var next = GuidedRun(plan: plan, day: 2, week: 1, preferences: GuidePreferences(choices: ["pull": "ringpull"]))
         next.marks[move.id] = "0.75"
         next.useLast(last, for: move, library: [entry])
         #expect(next.mark(move) == "0.75")

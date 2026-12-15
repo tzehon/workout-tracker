@@ -1,7 +1,9 @@
 import Foundation
 
 struct GuideMove: Codable, Identifiable, Hashable {
-    let id, name, library, cue, video, group, target, tempo, setting, height: String
+    let id, name, library, cue, video, group: String
+    var target: String
+    let tempo, setting, height: String
     let start: Int
     let seconds, side: Bool
     let ladder, swaps: [String]
@@ -54,12 +56,14 @@ struct GuideStep: Codable {
     let seconds: Int
     let note: String
     let fixed: Bool
+    let reps: Int?
 
-    init(_ base: String, _ seconds: Int, note: String = "", fixed: Bool = false) {
+    init(_ base: String, _ seconds: Int, note: String = "", fixed: Bool = false, reps: Int? = nil) {
         self.base = base
         self.seconds = seconds
         self.note = note
         self.fixed = fixed
+        self.reps = reps
     }
 }
 
@@ -77,7 +81,12 @@ struct GuideInterval: Codable, Identifiable {
     let step: GuideStep
     var move: String
     var custom: GuideMove?
-    var resolved: GuideMove? { custom ?? GuideCatalog.shared.move(move) }
+    var resolved: GuideMove? {
+        if let custom { return custom }
+        guard var result = GuideCatalog.shared.move(move) else { return nil }
+        if move == step.base, let reps = step.reps { result.target = String(reps) }
+        return result
+    }
 }
 
 struct GuidePlan: Codable {
@@ -120,19 +129,48 @@ struct GuideCatalog: Decodable {
     static let days = ["Monday", "Wednesday", "Friday", "Sunday"]
     func move(_ id: String) -> GuideMove? { moves.first { $0.id == id } }
 
-    // The site schedules are bundled. The optional accessory split trades minutes,
-    // never adds them, keeping each session in a single location.
+    // Alternate A/B as usual, but build Sunday's volume across both weeks.
+    // Keep the final prescription after week eight. Each set includes recovery
+    // and transition time so the whole flexibility session stays at 20 minutes.
+    private func pancakeBlocks(week: Int) -> [GuideBlock] {
+        let build = week >= 5
+        let introductory = week <= 2
+        func sets(_ name: String, _ move: String, rounds: Int, reps: Int,
+                  work: Int, minutes: Int) -> GuideBlock {
+            GuideBlock(name: name, rounds: rounds, steps: [
+                GuideStep(move, work, reps: reps),
+                GuideStep("rest", minutes * 60 / rounds - work, fixed: true)
+            ])
+        }
+        return [
+            GuideBlock(name: "Pancake prep", rounds: 1, steps: [
+                GuideStep("footRoll", 60),
+                GuideStep("calfAngles", 60, note: "Toes forward"),
+                GuideStep("calfAngles", 60, note: "Toes turned slightly out"),
+                GuideStep("calfAngles", 60, note: "Toes turned slightly in")
+            ]),
+            sets("Tailor’s Pose", "tailorReps", rounds: build ? 4 : 3,
+                 reps: introductory ? 6 : 8, work: 50, minutes: 5),
+            sets("Straddle J-Curl", "straddleCurl", rounds: build ? 4 : 3,
+                 reps: introductory ? 4 : 5, work: 60, minutes: 8),
+            sets("Pancake Lifts", "pancakeLifts", rounds: build ? 3 : 2,
+                 reps: introductory ? 5 : 6, work: 30, minutes: 3)
+        ]
+    }
+
     func plan(week: Int, day: Int, mode: String) -> GuidePlan? {
         let a = !week.isMultiple(of: 2)
         let key = "\(a ? 1 : 2)-\(day)-"
         guard let main = plans[key + "standard"] else { return nil }
-        guard mode == "balanced" else { return plans[key + mode] ?? main }
-        if day == 3 {
-            return GuidePlan(name: main.name, gym: true, blocks: [
-                main.blocks[0], GuideBlock(name: "Steady cardio", rounds: 1, steps: [GuideStep("jog", 2100)]),
-                main.blocks[2], GuideBlock(name: "Pancake mobility", rounds: 3, steps: main.blocks[3].steps)
-            ])
+        let selected = plans[key + mode] ?? main
+        // Classic already includes the shorter mobility block after its walking warm-up.
+        if day == 3 && mode != "classic" {
+            var blocks = selected.blocks
+            guard !blocks.isEmpty else { return nil }
+            blocks.insert(contentsOf: pancakeBlocks(week: week), at: 1)
+            return GuidePlan(name: selected.name, gym: selected.gym, blocks: blocks)
         }
+        guard mode == "balanced" else { return selected }
         var blocks = [GuideBlock(name: "Warm-up", rounds: 1, steps: [
             GuideStep("march", 60), GuideStep("circles", 30), GuideStep("squat", 30),
             GuideStep("easyrow", 30, fixed: true), GuideStep("incline", 30, fixed: true)

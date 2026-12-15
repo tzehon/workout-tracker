@@ -71,7 +71,7 @@ private struct TrainingScheduleView: View {
                         Button("Import site history", systemImage: "square.and.arrow.down") { importing = true }
                         if !report.isEmpty { Text(report).font(.footnote) }
                         NavigationLink("Distance & pancake reach") { GuidedMetrics() }
-                        NavigationLink("Exercise videos") { GuideDirectory(preferences: $preferences) }
+                        NavigationLink("Exercise guides") { GuideDirectory(preferences: $preferences) }
                     }
                 } else {
                     ContentUnavailableView("Training plan unavailable", systemImage: "figure.run")
@@ -89,7 +89,7 @@ private struct TrainingScheduleView: View {
             }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Videos", systemImage: "play.rectangle") { options = true }
+                    Button("Guides", systemImage: "book") { options = true }
                         .accessibilityIdentifier("guideVideos")
                 }
             }
@@ -179,7 +179,7 @@ private struct TrainingScheduleView: View {
     }
 
     private var choices: [(String,String)] {
-        var items = [("standard","Site plan"), ("balanced","With accessories"), ("classic","Original routine")]
+        var items = [("standard", day == 3 ? "Progressive pancake" : "Site plan"), ("balanced","With accessories"), ("classic","Original routine")]
         if day == 1 { items += [("hybrid","Bullbar + rows"), ("gym","Condo gym intervals")] }
         if day == 3 { items += [("interval","Run / walk"), ("incline","Incline walk")] }
         return items
@@ -211,11 +211,15 @@ private struct TrainingScheduleView: View {
                     if let move = item.resolved {
                         Button { selected = item } label: {
                             HStack {
-                                Image(systemName: "play.circle").font(.title3)
+                                Image(systemName: move.video.isEmpty ? "info.circle" : "play.circle").font(.title3)
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(move.name).fontWeight(.medium)
-                                    Text(item.step.fixed || !move.loggable ? item.step.note : move.prescription)
-                                        .font(.caption).foregroundStyle(.secondary)
+                                    if !item.step.fixed && move.loggable {
+                                        Text(move.prescription).font(.caption).foregroundStyle(.secondary)
+                                    }
+                                    if !item.step.note.isEmpty {
+                                        Text(item.step.note).font(.caption).foregroundStyle(.secondary)
+                                    }
                                     MoveSetup(move: move, mark: preferences.marks[move.id] ?? move.setting)
                                 }
                                 Spacer()
