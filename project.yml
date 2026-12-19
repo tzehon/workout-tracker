@@ -26,6 +26,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.tzehon.WorkoutTracker
         INFOPLIST_KEY_CFBundleDisplayName: Workouts
         INFOPLIST_KEY_NSSupportsLiveActivities: YES
+        INFOPLIST_KEY_NSHealthShareUsageDescription: Workouts only saves guided sessions you choose to export. It does not read data from Apple Health.
         INFOPLIST_KEY_NSHealthUpdateUsageDescription: Save a guided training session to Apple Health when you choose to export it.
         CODE_SIGN_ENTITLEMENTS: WorkoutTracker.entitlements
         # No encryption, so TestFlight builds skip the export-compliance question.
