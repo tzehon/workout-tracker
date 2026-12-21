@@ -21,12 +21,12 @@ WorkoutTrackerUITests/                XCUITest: end-to-end flow, reordering, ses
 ```mermaid
 flowchart TD
     subgraph Views["Views (SwiftUI)"]
-        Today[TodayView]
+        More[MoreView] --> Today[TodayView]
         Preview[WorkoutPreviewView]
         Session[SessionView]
         History[HistoryView]
         Progress[ProgressTabView]
-        Program[ProgramView]
+        More --> Program[ProgramView]
         Library[LibraryView + LibraryPicker]
     end
     subgraph Logic["Logic (pure Swift, unit tested)"]
@@ -139,7 +139,7 @@ erDiagram
 Design decisions:
 
 - **Snapshots, not references.** A session copies each exercise's name and prescription when it
-  starts. Editing or deleting a workout in the Program tab never rewrites history. The link back
+  starts. Editing or deleting a workout under More → Edit workouts never rewrites history. The link back
   (`templateID`, `exerciseTemplateID`) is a soft UUID used only for "last time" lookups and rotation.
 - **Prescriptions stay as written.** `setsText` / `targetText` / `restText` are strings (`"3-4"`,
   `"2:00-3:00"`, `"Self directed"`) so every Notion cell fits. `plannedSets` (the lower bound of
@@ -268,7 +268,7 @@ slot sets the library defaults.
 
 ## Guided training
 
-The **Train** tab uses a separate sequence of guided slots. It leaves the existing editable programme, manual resets, order and imported progress in place. The site snapshot ships as a JSON resource with exercise IDs, cues, strap marks, targets, tempo, variations, video IDs and timing blocks. No JavaScript or remote schedule is required at runtime.
+The default **Train** tab uses a separate sequence of guided slots. It leaves the existing editable programme, manual resets, order and imported progress in place. The site snapshot ships as a JSON resource with exercise IDs, cues, strap marks, targets, tempo, variations, video IDs and timing blocks. No JavaScript or remote schedule is required at runtime.
 
 ```mermaid
 flowchart TD
@@ -297,6 +297,8 @@ flowchart TD
 The optional file importer uses a separate ModelContext with autosave disabled. It only saves after validating the batch. The UUID from each site row prevents repeated imports, and imported sessions never advance either programme.
 
 ### Library swaps and data continuity
+
+On launch, after library linking, `GuidedHistory.linkExistingExercises` assigns missing guide keys to unambiguous matches by original library name, then display name, with matching units and side counts. Existing guide keys and custom UUIDs take priority. The guide reads finished snapshots in place, including imports, so no extra sessions enter either rotation. Orphaned Pancake snapshots can match a built-in move by name even after its library entry was removed. Notes-only sessions do not displace last logged sets.
 
 A guided library choice stores the library UUID. Train snapshots that entry into the current interval and matching future unlogged intervals. Logging reuses its library ID for Progress. Changes to the library are picked up for new workouts. A missing saved choice falls back to the programmed movement.
 

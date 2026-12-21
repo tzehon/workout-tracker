@@ -89,6 +89,7 @@ struct MoveGuide: View {
                     } footer: {
                         Text(move.video.isEmpty ? "No video is linked to this exercise." : "Video playback requires an internet connection.")
                     }
+                    ExerciseRecordSection(move: move)
                     if !item.step.fixed { swaps(base, move) }
                     if !move.height.isEmpty {
                         Section {
@@ -172,6 +173,33 @@ struct MoveGuide: View {
             }.accessibilityIdentifier("guideSwapPlan")
         } footer: {
             Text("Replace unlogged sets of " + base.name + ". The timer stays the same. Use in plan also updates future workouts.")
+        }
+    }
+}
+
+private struct ExerciseRecordSection: View {
+    let move: GuideMove
+    @Query private var sessions: [WorkoutSession]
+    @Query private var library: [LibraryExercise]
+
+    var body: some View {
+        let history = GuidedHistory.history(move, sessions: sessions, library: library)
+        if !history.libraryNote.isEmpty || !history.records.isEmpty {
+            Section("Your history") {
+                if !history.libraryNote.isEmpty { Text(history.libraryNote) }
+                DisclosureGroup("Previous sets and notes") {
+                    ForEach(history.records) { record in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(record.date.longDate).font(.caption).foregroundStyle(.secondary)
+                            if let last = record.performance {
+                                Text(Format.values(last.setValues, unit: last.unit))
+                            }
+                            if !record.note.isEmpty { Text(record.note) }
+                        }
+                    }
+                }
+                .accessibilityIdentifier("guideHistory")
+            }
         }
     }
 }

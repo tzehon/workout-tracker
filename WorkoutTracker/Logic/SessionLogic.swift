@@ -94,7 +94,11 @@ enum PerformanceLookup {
     // A built-in move and its library alias can occupy separate rows after a swap.
     // Keep their original notes and prescriptions, but read compatible sets together.
     static func performance(in session: WorkoutSession, matching matches: (SessionExercise) -> Bool) -> PastPerformance? {
-        let rows = session.exercises.filter(matches).sorted { $0.order < $1.order }
+        performance(in: session, rows: session.exercises.filter(matches))
+    }
+
+    static func performance(in session: WorkoutSession, rows matchingRows: [SessionExercise]) -> PastPerformance? {
+        let rows = matchingRows.sorted { $0.order < $1.order }
         guard let first = rows.first(where: { !$0.loggedValues.isEmpty }) else { return nil }
         let compatible = rows.filter {
             $0.libraryID == first.libraryID && $0.unit == first.unit && $0.perSide == first.perSide
