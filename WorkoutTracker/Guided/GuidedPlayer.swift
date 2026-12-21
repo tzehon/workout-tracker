@@ -145,7 +145,8 @@ struct GuidedPlayer: View {
     }
 
     private func setControls(_ item: GuideInterval, _ move: GuideMove) -> some View {
-        let past = GuidedHistory.previous(move, sessions: sessions, library: library)
+        let history = GuidedHistory.history(move, sessions: sessions, library: library)
+        let past = history.performances
         let value = run.sets[item.id]
         return VStack(spacing: 6) {
             HStack(spacing: 20) {
@@ -165,6 +166,7 @@ struct GuidedPlayer: View {
                     Button("Use last") { run.sets[item.id] = previous; persist() }
                 }
             }
+            PreviousNotes(history: history)
             if let next = move.progression(after: past, sets: item.rounds, mark: run.mark(move)),
                let suggestion = catalog.move(next) {
                 Text("Ready to try " + suggestion.name).font(.subheadline.bold()).foregroundStyle(.teal)
@@ -262,9 +264,9 @@ struct GuideReview: View {
 
     private func fields(_ move: GuideMove) -> some View {
         let rows = run.strength.filter { $0.resolved == move }
-        let last = GuidedHistory.previous(move, sessions: sessions, library: library).first
+        let history = GuidedHistory.history(move, sessions: sessions, library: library)
         return Section(move.name) {
-            if let last {
+            if let last = history.performances.first {
                 Button("Use last · " + Format.values(last.setValues, unit: last.unit)) {
                     run.useLast(last, for: move, library: library)
                 }
@@ -285,8 +287,25 @@ struct GuideReview: View {
                         .multilineTextAlignment(.trailing)
                 }
             }
+            PreviousNotes(history: history)
+            if let note = history.lastNote, (run.notes[move.id] ?? "").isEmpty {
+                Button("Use previous note") { run.notes[move.id] = note }
+            }
             TextField("Exercise notes", text: Binding(get: { run.notes[move.id] ?? "" },
                                                       set: { run.notes[move.id] = $0 }), axis: .vertical)
         }
+    }
+}
+
+private struct PreviousNotes: View {
+    let history: GuidedHistory.ExerciseHistory
+
+    var body: some View {
+        Group {
+            if !history.libraryNote.isEmpty { Text("Library · " + history.libraryNote) }
+            if let note = history.lastNote { Text("Previous note · " + note) }
+        }
+        .font(.footnote)
+        .foregroundStyle(.secondary)
     }
 }

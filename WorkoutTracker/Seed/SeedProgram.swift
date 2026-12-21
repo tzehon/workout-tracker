@@ -126,6 +126,7 @@ enum Seeder {
         try seedIfNeeded(context: context, defaults: defaults, now: now)
         try replacePancakeIfNeeded(context: context, defaults: defaults, now: now)
         try ExerciseLibrary.linkUnlinked(context: context)
+        try GuidedHistory.linkExistingExercises(in: context)
     }
 
     /// Seeds the program on first launch only, so deleting workouts later doesn't bring them back.
@@ -155,7 +156,7 @@ enum Seeder {
     /// installs seeded before the switch. Runs once; if either is deleted later it stays deleted.
     ///
     /// - Each Flexibility workout takes Pancake's place in its week's order.
-    /// - Library exercises only Pancake used are deleted (Tailor's Pose stays: Flexibility uses it).
+    /// - Unused Pancake entries without personal notes are deleted (Tailor's Pose stays: Flexibility uses it).
     ///   Logged Pancake sessions are history and stay, like deleting a library entry by hand.
     /// - The rotation is replayed with today's week membership, so swapping Pancake out would leave
     ///   every past week unfinished and jump you back. To keep your place, a reset is recorded just
@@ -200,7 +201,7 @@ enum Seeder {
             try ExerciseLibrary.linkUnlinked(context: context)
             let inUse = Set(try context.fetch(FetchDescriptor<WorkoutTemplate>()).flatMap(\.exercises).compactMap(\.libraryID))
             for entry in try context.fetch(FetchDescriptor<LibraryExercise>())
-            where pancakeLibraryIDs.contains(entry.id) && !inUse.contains(entry.id) {
+            where pancakeLibraryIDs.contains(entry.id) && !inUse.contains(entry.id) && entry.notes.isEmpty {
                 context.delete(entry)
             }
             try context.save()

@@ -88,7 +88,11 @@ The Notion Progression cells have no dates. The importer assumes:
 
 ## Guided training on iPhone
 
-Launch **Train** to use Rings & Running. The standard schedule has three 30-minute home sessions and one 60-minute gym session. Select a weekday, choose a format and tap **Start workout**. Wednesday also offers a gym-only interval session and Sunday offers run/walk or incline walking. The accessory option changes the time allocation within the same budget. Changing the all-days option clears individual day overrides.
+The app opens on **Train** for Rings & Running. The original program lives under **More → Today** with its own rotation. Edit it under **More → Edit workouts**.
+
+Matching exercises automatically share past reps, seconds and notes. Tap a movement and expand **Previous sets and notes** to see earlier workouts. The timer shows the latest logged sets and most recent exercise note independently. Library notes stay visible separately. In review, **Use previous note** fills an empty note. Whole-workout notes remain with their workouts in History.
+
+The standard schedule has three 30-minute home sessions and one 60-minute gym session. Select a weekday, choose a format and tap **Start workout**. Wednesday also offers a gym-only interval session and Sunday offers run/walk or incline walking. The accessory option changes the time allocation within the same budget. Changing the all-days option clears individual day overrides.
 
 - Open a movement before starting to check its cue, tempo or ring setting. Strap marks are personal labels. Only an explicit cm value is a measured distance.
 - During a workout, **Video & variations** pauses the clock. Choose a different movement for unlogged sets in this session or save the change for that movement in the guided plan. Close the guide and tap **Resume**.
@@ -131,7 +135,7 @@ In the website, choose **Progress → Export** and save the JSON file to Files. 
 
 From Train, tap a movement or open **Video & variations** during a timer. **Choose from library** searches your entire library and can create a new entry. Choose **This session only** while training, or **Use in plan** to remember it for future workouts. Fixed preparation steps and rests stay fixed. A custom entry can have no linked video. The workout keeps its interval lengths and previously logged sets.
 
-Use **Today → ⋯ → Backup & Restore → Save backup to Files** for the full native archive. Save the unencrypted JSON somewhere private. The app retains no external copy. Keep an independent copy before changing phones or deleting the app.
+Use **More → Backup & Restore → Save backup to Files** for the full native archive. Save the unencrypted JSON somewhere private. The app retains no external copy. Keep an independent copy before changing phones or deleting the app.
 
 **Choose backup** checks the file and previews the date, programme, library, session and set counts. Confirming replaces local records and settings, including unfinished workouts and the saved guided timer. The app keeps one protected local undo file under **Review pre-restore copy** until the next replacement. A restore never writes to Apple Health. Device permissions are separate. Website training-log.json files still go through Train and only add history.
 

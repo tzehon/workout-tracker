@@ -27,24 +27,79 @@ enum GuidedHistory {
 
     static func linkedEntry(for move: GuideMove, in library: [LibraryExercise]) -> LibraryExercise? {
         if let source = move.sourceID { return library.first { $0.id == source } }
-        return library.first { $0.guideKey == move.id } ?? library.first {
-            $0.guideKey == nil && $0.name.caseInsensitiveCompare(move.library) == .orderedSame
-                && $0.unit == move.unit && $0.perSide == move.side
+        if let linked = library.first(where: { $0.guideKey == move.id }) { return linked }
+        // A catalog move can have a different display name from its original library name.
+        // Prefer the original name, and never claim an ambiguous or already claimed entry.
+        for name in [move.library, move.name] {
+            let key = PerformanceLookup.key(for: name)
+            let matches = library.filter {
+                $0.guideKey == nil && $0.unit == move.unit && $0.perSide == move.side &&
+                    PerformanceLookup.key(for: $0.name) == key
+            }
+            if !matches.isEmpty { return matches.count == 1 ? matches.first : nil }
         }
+        return nil
+    }
+
+    // Upgrade in place so renaming an exercise before its first guided session keeps the link.
+    // Repeat on launch for libraries restored from older backups. Never copy logs into the rotation.
+    static func linkExistingExercises(in context: ModelContext) throws {
+        let library = try context.fetch(FetchDescriptor<LibraryExercise>())
+        for move in GuideCatalog.shared.moves where move.loggable {
+            if let entry = linkedEntry(for: move, in: library), entry.guideKey == nil {
+                entry.guideKey = move.id
+            }
+        }
+        if context.hasChanges { try context.save() }
     }
 
     static func identity(of move: GuideMove, in library: [LibraryExercise]) -> String {
         (move.sourceID ?? linkedEntry(for: move, in: library)?.id)?.uuidString ?? move.id
     }
 
-    static func previous(_ move: GuideMove, sessions: [WorkoutSession], library: [LibraryExercise]) -> [PastPerformance] {
-        let id = move.sourceID ?? linkedEntry(for: move, in: library)?.id
-        return sessions.filter(\.isFinished).sorted { $0.startedAt > $1.startedAt }.compactMap { log in
-            PerformanceLookup.performance(in: log) { exercise in
-                exercise.unit == move.unit && exercise.perSide == move.side &&
-                (id != nil ? exercise.libraryID == id : exercise.name.caseInsensitiveCompare(move.library) == .orderedSame)
-            }
+    struct Record: Identifiable {
+        let id: UUID
+        let date: Date
+        let performance: PastPerformance?
+        let note: String
+    }
+
+    struct ExerciseHistory {
+        let libraryNote: String
+        let records: [Record]
+        var performances: [PastPerformance] { records.compactMap(\.performance) }
+        var lastNote: String? { records.first { !$0.note.isEmpty }?.note }
+    }
+
+    static func history(_ move: GuideMove, sessions: [WorkoutSession], library: [LibraryExercise]) -> ExerciseHistory {
+        let entry = linkedEntry(for: move, in: library)
+        let id = move.sourceID ?? entry?.id
+        let names = [move.library, move.name].map { PerformanceLookup.key(for: $0) }
+        let liveIDs = Set(library.map(\.id))
+        func matches(_ row: SessionExercise) -> Bool {
+            guard row.unit == move.unit, row.perSide == move.side else { return false }
+            if let id, row.libraryID == id { return true }
+            // The Pancake upgrade removed some library entries but retained their session snapshots.
+            // Use names only for orphaned rows, never for an explicit custom choice or another live ID.
+            guard move.sourceID == nil, row.libraryID.map({ !liveIDs.contains($0) }) ?? true else { return false }
+            return names.contains(PerformanceLookup.key(for: row.name))
         }
+        let records = sessions.filter(\.isFinished).sorted { $0.startedAt > $1.startedAt }.compactMap { log -> Record? in
+            let rows = log.exercises.filter { matches($0) }
+            guard !rows.isEmpty else { return nil }
+            let result = PerformanceLookup.performance(in: log, rows: rows)
+            let note = rows.sorted { $0.order < $1.order }.map { $0.note.trimmingCharacters(in: .whitespacesAndNewlines) }
+                .filter { !$0.isEmpty }.joined(separator: "\n")
+            guard result != nil || !note.isEmpty else { return nil }
+            return Record(id: log.id, date: log.startedAt, performance: result, note: note)
+        }
+        let libraryNote = entry.flatMap { $0.unit == move.unit && $0.perSide == move.side ? $0.notes : nil }
+        return ExerciseHistory(libraryNote: libraryNote?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "",
+                               records: records)
+    }
+
+    static func previous(_ move: GuideMove, sessions: [WorkoutSession], library: [LibraryExercise]) -> [PastPerformance] {
+        history(move, sessions: sessions, library: library).performances
     }
 
     static func number(_ text: String) -> Double? {

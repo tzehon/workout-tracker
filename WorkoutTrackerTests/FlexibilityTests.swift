@@ -126,6 +126,34 @@ struct FlexibilityTests {
 
     // MARK: Upgrade from Pancake
 
+    @Test func guidedSundayKeepsOldPancakeHistoryAfterRecordingAgain() throws {
+        try makeOldInstall()
+        let original = try template("Pancake")
+        let session = SessionFactory.start(original, at: now, context: context)
+        let lifts = session.sortedExercises[4]
+        lifts.note = "Keep legs straight"
+        lifts.sortedSets[0].value = 6
+        let entries = try context.fetch(FetchDescriptor<LibraryExercise>())
+        let curl = try #require(entries.first { $0.name == "Straddle J-Curl" })
+        curl.notes = "Start light"
+        SessionFactory.finish(session, at: now)
+        try upgrade()
+        try GuidedHistory.linkExistingExercises(in: context)
+        #expect(curl.guideKey == "straddleCurl")
+        #expect(curl.notes == "Start light")
+        let catalog = GuideCatalog.shared
+        let plan = try #require(catalog.plan(week: 1, day: 3, mode: "standard"))
+        let move = try #require(catalog.move("pancakeLifts"))
+        let run = GuidedRun(plan: plan, day: 3, week: 1, preferences: GuidePreferences(), now: now.addingTimeInterval(60))
+        let saved = try GuidedHistory.record(run, complete: false, in: context, now: now.addingTimeInterval(90))
+        let library = try context.fetch(FetchDescriptor<LibraryExercise>())
+        #expect(library.contains { $0.guideKey == move.id })
+        let history = GuidedHistory.history(move, sessions: [session, saved], library: library)
+        #expect(history.lastNote == "Keep legs straight")
+        #expect(history.performances.first?.values == [6])
+    }
+
+
     @Test func upgradeKeepsYourPlaceInTheRotation() throws {
         try makeOldInstall()
         for (day, name) in ["Push 1", "Pull 1", "Legs", "Pancake", "Push 2"].enumerated() { try finish(name, day: day) }
