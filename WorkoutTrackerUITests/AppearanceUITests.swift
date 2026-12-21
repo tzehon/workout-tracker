@@ -1,7 +1,7 @@
 import UIKit
 import XCTest
 
-/// Drives the Appearance picker in Today's options menu and checks the screen really changes.
+/// Drives the Appearance picker in More and checks the screen really changes.
 final class AppearanceUITests: XCTestCase {
     var app: XCUIApplication!
 
@@ -11,13 +11,12 @@ final class AppearanceUITests: XCTestCase {
         app = XCUIApplication()
         app.launchArguments = ["-UITestReset"]
         app.launch()
-        XCTAssertTrue(app.staticTexts["Week A"].waitForExistence(timeout: 10))
+        app.openMore()
     }
 
     @MainActor
     func choose(_ option: String) {
-        app.buttons["todayOptions"].tap()
-        let submenu = app.buttons["Appearance"]
+        let submenu = app.buttons["appearancePicker"]
         XCTAssertTrue(submenu.waitForExistence(timeout: 3))
         submenu.tap()
         let item = app.buttons[option]
@@ -66,7 +65,7 @@ final class AppearanceUITests: XCTestCase {
         app.terminate()
         app.launchArguments = ["-UITestReset", "-UITestKeepSettings"]
         app.launch()
-        XCTAssertTrue(app.staticTexts["Week A"].waitForExistence(timeout: 10))
+        app.openMore()
         sleep(1)
         XCTAssertLessThan(screenBrightness(), 0.4, "Dark should still be chosen after relaunch")
 

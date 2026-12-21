@@ -17,6 +17,9 @@ final class ScreenshotTests: XCTestCase {
             try? XCUIScreen.main.screenshot().pngRepresentation.write(to: url)
         }
 
+        XCTAssertTrue(app.buttons["startGuide"].waitForExistence(timeout: 15))
+        shot("0-train")
+        app.openOriginalToday()
         XCTAssertTrue(app.staticTexts["Week A"].waitForExistence(timeout: 10))
         shot("1-today")
 
@@ -42,16 +45,20 @@ final class ScreenshotTests: XCTestCase {
         sleep(1)
         shot("5-progress")
 
-        app.tabBars.buttons["Program"].tap()
-        app.staticTexts["Legs"].tap()
+        app.tabBars.buttons["More"].tap()
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["editWorkouts"].tap()
+        app.buttons["editWorkout-Legs"].tap()
         sleep(1)
         shot("6-program")
         app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.navigationBars.buttons.firstMatch.tap()
         app.buttons["exerciseLibrary"].tap()
         sleep(1)
         shot("6b-library")
 
-        app.tabBars.buttons["Today"].tap()
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["originalToday"].tap()
         app.buttons["workoutRow-Flexibility 1"].tap()
         XCTAssertTrue(app.buttons["startWorkout"].waitForExistence(timeout: 5))
         shot("6c-flexibility")
@@ -66,9 +73,8 @@ final class ScreenshotTests: XCTestCase {
         app.buttons["Cancel"].tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
-        app.tabBars.buttons["Today"].tap()
-        app.buttons["todayOptions"].tap()
-        app.buttons["Appearance"].tap()
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["appearancePicker"].tap()
         XCTAssertTrue(app.buttons["Dark"].waitForExistence(timeout: 3))
         shot("7-appearance-menu")
         app.buttons["Dark"].tap()

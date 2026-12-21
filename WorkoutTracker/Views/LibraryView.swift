@@ -1,7 +1,7 @@
 import SwiftData
 import SwiftUI
 
-/// Every exercise in the library, searchable. Lives inside the Program tab.
+/// Every exercise in the library, searchable. Lives inside the More tab.
 struct LibraryView: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \LibraryExercise.name) private var entries: [LibraryExercise]
@@ -190,7 +190,7 @@ struct LibraryPicker: View {
                         }
                         .accessibilityIdentifier("libraryPickerCreate")
                     } footer: {
-                        Text("Adds it to the library. Edit its details in Program → Exercise Library.")
+                        Text("Adds it to the library. Edit its details in More → Exercise Library.")
                     }
                 }
                 Section {

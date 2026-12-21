@@ -1,10 +1,62 @@
 import SwiftData
 import SwiftUI
 
-/// Value-based routes in the Program tab. Everything in this stack navigates by value:
-/// mixing in view-destination links makes SwiftUI push value routes underneath them.
-enum ProgramRoute: Hashable {
-    case library
+/// Keep all routes value-based, including preview → session replacement in Today.
+private enum ProgramRoute: Hashable {
+    case library, today, editor
+}
+
+struct MoreView: View {
+    let openBackup: () -> Void
+    @State private var path = NavigationPath()
+    @AppStorage(AppAppearance.storageKey) private var appearance: AppAppearance = .system
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            List {
+                Section {
+                    NavigationLink(value: ProgramRoute.library) {
+                        Label("Exercise Library", systemImage: "books.vertical")
+                    }
+                    .accessibilityIdentifier("exerciseLibrary")
+                }
+                Section("Original program") {
+                    NavigationLink(value: ProgramRoute.today) {
+                        Label("Today", systemImage: "figure.strengthtraining.traditional")
+                    }
+                    .accessibilityIdentifier("originalToday")
+                    NavigationLink(value: ProgramRoute.editor) {
+                        Label("Edit workouts", systemImage: "list.bullet.rectangle")
+                    }
+                    .accessibilityIdentifier("editWorkouts")
+                }
+                Section("Settings") {
+                    Picker(selection: $appearance) {
+                        ForEach(AppAppearance.allCases) { option in
+                            Label(option.title, systemImage: option.icon).tag(option)
+                        }
+                    } label: {
+                        Label("Appearance", systemImage: "circle.lefthalf.filled")
+                    }
+                    .pickerStyle(.menu)
+                    .accessibilityIdentifier("appearancePicker")
+                    Button("Backup & Restore", systemImage: "externaldrive", action: openBackup)
+                        .accessibilityIdentifier("openBackup")
+                }
+            }
+            .navigationTitle("More")
+            .navigationDestination(for: WorkoutTemplate.self) { TemplateEditView(workout: $0) }
+            .navigationDestination(for: ExerciseTemplate.self) { ExerciseEditView(exercise: $0) }
+            .navigationDestination(for: LibraryExercise.self) { LibraryEditView(entry: $0) }
+            .navigationDestination(for: ProgramRoute.self) { route in
+                switch route {
+                case .library: LibraryView()
+                case .today: TodayView(path: $path)
+                case .editor: ProgramView()
+                }
+            }
+        }
+    }
 }
 
 /// Edit the program: workouts, which week they belong to, and their exercises.
@@ -12,70 +64,49 @@ enum ProgramRoute: Hashable {
 struct ProgramView: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \WorkoutTemplate.order) private var templates: [WorkoutTemplate]
-    @Query private var library: [LibraryExercise]
     @State private var pendingDelete: WorkoutTemplate?
 
     var body: some View {
-        NavigationStack {
-            List {
-                Section {
-                    NavigationLink(value: ProgramRoute.library) {
-                        LabeledContent {
-                            Text("\(library.count)")
-                        } label: {
-                            Label("Exercise Library", systemImage: "books.vertical")
+        List {
+            Section {
+                ForEach(templates) { workout in
+                    NavigationLink(value: workout) {
+                        HStack {
+                            Circle().fill(Theme.color(workout.colorName)).frame(width: 12, height: 12)
+                            Text(workout.name)
+                            Spacer()
+                            if workout.inWeekA { Pill(text: "A") }
+                            if workout.inWeekB { Pill(text: "B") }
                         }
                     }
-                    .accessibilityIdentifier("exerciseLibrary")
+                    .accessibilityIdentifier("editWorkout-\(workout.name)")
                 }
-
-                Section {
-                    ForEach(templates) { workout in
-                        NavigationLink(value: workout) {
-                            HStack {
-                                Circle().fill(Theme.color(workout.colorName)).frame(width: 12, height: 12)
-                                Text(workout.name)
-                                Spacer()
-                                if workout.inWeekA { Pill(text: "A") }
-                                if workout.inWeekB { Pill(text: "B") }
-                            }
-                        }
-                    }
-                    .onMove(perform: move)
-                    .onDelete { offsets in pendingDelete = offsets.first.map { templates[$0] } }
-                } header: {
-                    Text("Workouts")
-                } footer: {
-                    Text("Week A and Week B alternate. A week moves on once every workout in it is finished.")
-                }
+                .onMove(perform: move)
+                .onDelete { offsets in pendingDelete = offsets.first.map { templates[$0] } }
+            } header: {
+                Text("Workouts")
+            } footer: {
+                Text("Week A and Week B alternate. A week moves on once every workout in it is finished.")
             }
-            .navigationTitle("Program")
-            .navigationDestination(for: WorkoutTemplate.self) { TemplateEditView(workout: $0) }
-            .navigationDestination(for: ExerciseTemplate.self) { ExerciseEditView(exercise: $0) }
-            .navigationDestination(for: LibraryExercise.self) { LibraryEditView(entry: $0) }
-            .navigationDestination(for: ProgramRoute.self) { route in
-                switch route {
-                case .library: LibraryView()
-                }
+        }
+        .navigationTitle("Program")
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) { EditButton() }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Add Workout", systemImage: "plus", action: addWorkout)
             }
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) { EditButton() }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Add Workout", systemImage: "plus", action: addWorkout)
-                }
+        }
+        .confirmationDialog(
+            "Delete \(pendingDelete?.name ?? "workout")?",
+            isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
+            titleVisibility: .visible
+        ) {
+            Button("Delete", role: .destructive) {
+                if let pendingDelete { context.delete(pendingDelete) }
+                pendingDelete = nil
             }
-            .confirmationDialog(
-                "Delete \(pendingDelete?.name ?? "workout")?",
-                isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
-                titleVisibility: .visible
-            ) {
-                Button("Delete", role: .destructive) {
-                    if let pendingDelete { context.delete(pendingDelete) }
-                    pendingDelete = nil
-                }
-            } message: {
-                Text("Its logged history stays in History and Progress.")
-            }
+        } message: {
+            Text("Its logged history stays in History and Progress.")
         }
     }
 
@@ -129,6 +160,7 @@ struct TemplateEditView: View {
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                     }
+                    .accessibilityIdentifier("programExercise-\(exercise.name)")
                 }
                 .onMove(perform: move)
                 .onDelete(perform: delete)

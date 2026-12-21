@@ -7,14 +7,12 @@ enum Route: Hashable {
 }
 
 struct TodayView: View {
-    let openBackup: () -> Void
+    @Binding var path: NavigationPath
     @Environment(\.modelContext) private var context
     @Query(sort: \WorkoutTemplate.order) private var templates: [WorkoutTemplate]
     @Query(sort: \WorkoutSession.startedAt, order: .reverse) private var sessions: [WorkoutSession]
     @Query private var resets: [RotationReset]
-    @State private var path: [Route] = []
     @State private var editMode: EditMode = .inactive
-    @AppStorage(AppAppearance.storageKey) private var appearance: AppAppearance = .system
 
     private var engine: RotationEngine { RotationEngine(templates: templates) }
     private var state: RotationState {
@@ -28,106 +26,94 @@ struct TodayView: View {
         let nextUp = engine.nextUp(in: state)
         let inProgress = sessions.filter { !$0.isFinished }
 
-        NavigationStack(path: $path) {
-            List {
-                Section {
-                    WeekHeader(state: state, total: thisWeek.count, names: thisWeek.map(\.name))
-                }
+        List {
+            Section {
+                WeekHeader(state: state, total: thisWeek.count, names: thisWeek.map(\.name))
+            }
 
-                if !inProgress.isEmpty {
-                    Section("In progress") {
-                        ForEach(inProgress) { session in
-                            NavigationLink(value: Route.session(session)) {
-                                Label {
-                                    VStack(alignment: .leading) {
-                                        Text("Resume \(session.templateName)").font(.headline)
-                                        Text("Started \(session.startedAt.formatted(date: .omitted, time: .shortened))")
-                                            .font(.caption).foregroundStyle(.secondary)
-                                    }
-                                } icon: {
-                                    Image(systemName: "play.circle.fill").foregroundStyle(Theme.color(session.colorName))
+            if !inProgress.isEmpty {
+                Section("In progress") {
+                    ForEach(inProgress) { session in
+                        NavigationLink(value: Route.session(session)) {
+                            Label {
+                                VStack(alignment: .leading) {
+                                    Text("Resume \(session.templateName)").font(.headline)
+                                    Text("Started \(session.startedAt.formatted(date: .omitted, time: .shortened))")
+                                        .font(.caption).foregroundStyle(.secondary)
                                 }
+                            } icon: {
+                                Image(systemName: "play.circle.fill").foregroundStyle(Theme.color(session.colorName))
                             }
                         }
                     }
-                }
-
-                Section("This week") {
-                    ForEach(thisWeek) { workout in
-                        NavigationLink(value: Route.preview(workout)) {
-                            WorkoutRow(
-                                workout: workout,
-                                status: state.completed.contains(workout.id) ? .done : (workout.id == nextUp ? .upNext : .todo)
-                            )
-                        }
-                        .accessibilityIdentifier("workoutRow-\(workout.name)")
-                    }
-                    .onMove { WeekOrder.move(in: state.week, templates: templates, from: $0, to: $1) }
-                }
-
-                Section {
-                    ForEach(nextWeek) { workout in
-                        NavigationLink(value: Route.preview(workout)) {
-                            WorkoutRow(workout: workout, status: .later)
-                        }
-                        .accessibilityIdentifier("nextWeekRow-\(workout.name)")
-                    }
-                    .onMove { WeekOrder.move(in: state.week.next, templates: templates, from: $0, to: $1) }
-                } header: {
-                    Text("Next: \(state.week.next.title)")
                 }
             }
-            .environment(\.editMode, $editMode)
-            .navigationTitle("Today")
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button(editMode.isEditing ? "Done" : "Reorder") {
-                        withAnimation { editMode = editMode.isEditing ? .inactive : .active }
+
+            Section("This week") {
+                ForEach(thisWeek) { workout in
+                    NavigationLink(value: Route.preview(workout)) {
+                        WorkoutRow(
+                            workout: workout,
+                            status: state.completed.contains(workout.id) ? .done : (workout.id == nextUp ? .upNext : .todo)
+                        )
                     }
-                    .fontWeight(editMode.isEditing ? .semibold : .regular)
-                    .accessibilityIdentifier("reorderWorkouts")
+                    .accessibilityIdentifier("workoutRow-\(workout.name)")
                 }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        Section("Rotation") {
-                            Button("Switch to \(state.week.next.title)", systemImage: "arrow.left.arrow.right") {
-                                reset(to: state.week.next)
-                            }
-                            Button("Restart \(state.week.title)", systemImage: "arrow.counterclockwise") {
-                                reset(to: state.week)
-                            }
-                        }
-                        Picker(selection: $appearance) {
-                            ForEach(AppAppearance.allCases) { option in
-                                Label(option.title, systemImage: option.icon).tag(option)
-                            }
-                        } label: {
-                            Label("Appearance", systemImage: "circle.lefthalf.filled")
-                        }
-                        .pickerStyle(.menu)
-                        Button("Backup & Restore", systemImage: "externaldrive", action: openBackup)
-                            .accessibilityIdentifier("openBackup")
-                    } label: {
-                        Image(systemName: "ellipsis.circle")
-                    }
-                    .accessibilityLabel("Options")
-                    .accessibilityIdentifier("todayOptions")
-                }
+                .onMove { WeekOrder.move(in: state.week, templates: templates, from: $0, to: $1) }
             }
-            .navigationDestination(for: Route.self) { route in
-                switch route {
-                case .preview(let workout):
-                    WorkoutPreviewView(
-                        workout: workout,
-                        countsThisWeek: workout.isIn(state.week) && !state.completed.contains(workout.id),
-                        onStart: { session in
-                            path.removeLast()
-                            path.append(.session(session))
-                        }
-                    )
-                case .session(let session):
-                    SessionView(session: session)
+
+            Section {
+                ForEach(nextWeek) { workout in
+                    NavigationLink(value: Route.preview(workout)) {
+                        WorkoutRow(workout: workout, status: .later)
+                    }
+                    .accessibilityIdentifier("nextWeekRow-\(workout.name)")
                 }
+                .onMove { WeekOrder.move(in: state.week.next, templates: templates, from: $0, to: $1) }
+            } header: {
+                Text("Next: \(state.week.next.title)")
+            }
+        }
+        .environment(\.editMode, $editMode)
+        .navigationTitle("Today")
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button(editMode.isEditing ? "Done" : "Reorder") {
+                    withAnimation { editMode = editMode.isEditing ? .inactive : .active }
+                }
+                .fontWeight(editMode.isEditing ? .semibold : .regular)
+                .accessibilityIdentifier("reorderWorkouts")
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    Section("Rotation") {
+                        Button("Switch to \(state.week.next.title)", systemImage: "arrow.left.arrow.right") {
+                            reset(to: state.week.next)
+                        }
+                        Button("Restart \(state.week.title)", systemImage: "arrow.counterclockwise") {
+                            reset(to: state.week)
+                        }
+                    }
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                }
+                .accessibilityLabel("Options")
+                .accessibilityIdentifier("todayOptions")
+            }
+        }
+        .navigationDestination(for: Route.self) { route in
+            switch route {
+            case .preview(let workout):
+                WorkoutPreviewView(
+                    workout: workout,
+                    countsThisWeek: workout.isIn(state.week) && !state.completed.contains(workout.id),
+                    onStart: { session in
+                        path.removeLast()
+                        path.append(Route.session(session))
+                    }
+                )
+            case .session(let session):
+                SessionView(session: session)
             }
         }
     }

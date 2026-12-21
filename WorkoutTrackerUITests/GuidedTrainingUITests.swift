@@ -7,8 +7,7 @@ final class GuidedTrainingUITests: XCTestCase {
         app.launchArguments = ["-UITestReset"]
         app.launch()
         continueAfterFailure = false
-        XCTAssertTrue(app.tabBars.buttons["Train"].waitForExistence(timeout: 10))
-        app.tabBars.buttons["Train"].tap()
+        XCTAssertFalse(app.tabBars.buttons["Today"].exists)
         XCTAssertTrue(app.buttons["startGuide"].waitForExistence(timeout: 10))
         app.buttons["startGuide"].tap()
         XCTAssertTrue(app.buttons["guidePause"].waitForExistence(timeout: 10))
@@ -26,7 +25,7 @@ final class GuidedTrainingUITests: XCTestCase {
         XCTAssertTrue(app.tabBars.buttons["History"].wait(for: \.isHittable, toEqual: true, timeout: 10))
         app.tabBars.buttons["History"].tap()
         XCTAssertTrue(app.staticTexts["Bullbar + Dips"].waitForExistence(timeout: 10))
-        app.tabBars.buttons["Today"].tap()
+        app.openOriginalToday()
         XCTAssertTrue(app.staticTexts["weekProgress"].wait(for: \.label, toEqual: "0 of 4 done", timeout: 10))
     }
 }
