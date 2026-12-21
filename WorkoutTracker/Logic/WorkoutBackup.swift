@@ -177,6 +177,7 @@ struct WorkoutBackup: Codable {
         db.autosaveEnabled = false
         do {
             try replace(in: db)
+            try GuidedHistory.linkExistingExercises(in: db, save: false)
             try save(db)
         } catch {
             db.rollback()

@@ -88,7 +88,7 @@ The Notion Progression cells have no dates. The importer assumes:
 
 ## Guided training on iPhone
 
-The app opens on **Train** for Rings & Running. The original program lives under **More → Today** with its own rotation. Edit it under **More → Edit workouts**.
+The app opens on **Train** for Rings & Running. This is the only active program. Existing workouts stay in **History**, including an **Unfinished** section for any manual sessions left open before the update. Earlier sessions do not advance the guided week.
 
 Matching exercises automatically share past reps, seconds and notes. Tap a movement and expand **Previous sets and notes** to see earlier workouts. The timer shows the latest logged sets and most recent exercise note independently. Library notes stay visible separately. In review, **Use previous note** fills an empty note. Whole-workout notes remain with their workouts in History.
 
@@ -105,7 +105,7 @@ On the standard Monday and Friday sessions, do adductor rock-backs for one minut
 
 ### Pancake + Run
 
-On Sunday, **Progressive pancake** starts with 20 minutes of pancake work, then a five-minute warm-up walk, a 30-minute conversational run and a five-minute cool-down. **With accessories** follows the same sequence. Run/walk replaces the steady run with six rounds of four minutes jogging and one minute walking. Incline walking replaces the run with a walk. **Original routine** places 10 minutes of pancake mobility before a five-minute walk and a 40-minute run.
+On Sunday, **Progressive pancake** starts with 20 minutes of pancake work, then a five-minute warm-up walk, a 30-minute conversational run and a five-minute cool-down. **With accessories** follows the same sequence. Run/walk replaces the steady run with six rounds of four minutes jogging and one minute walking. Incline walking replaces the run with a walk. **Classic format** places 10 minutes of pancake mobility before a five-minute walk and a 40-minute run.
 
 Start gently. Roll the feet for one minute, then stretch the calves for one minute per position with toes forward, slightly out and slightly in. Switch sides halfway through each minute. Follow the timer for the remaining sets and recovery. Log actual reps and leave skipped sets blank.
 
@@ -129,7 +129,7 @@ Before shipping, check on a signed physical iPhone with both appearances, notifi
 
 ### Copy earlier site workouts
 
-In the website, choose **Progress → Export** and save the JSON file to Files. In **Train → Training record → Import site history**, select that file. This is a one-time copy. Reimporting skips IDs already saved locally. Imported sessions contribute to charts and leave both rotations unchanged. The export contains workout dates rather than precise start times. It does not include paused timers or all default preferences.
+In the website, choose **Progress → Export** and save the JSON file to Files. In **Train → Training record → Import site history**, select that file. This is a one-time copy. Reimporting skips IDs already saved locally. Imported sessions contribute to charts and leave your training week unchanged. The export contains workout dates rather than precise start times. It does not include paused timers or all default preferences.
 
 ### Personal exercises and full backups
 

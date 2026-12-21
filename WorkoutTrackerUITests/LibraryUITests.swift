@@ -14,7 +14,7 @@ final class LibraryUITests: XCTestCase {
     }
 
     @MainActor
-    func testRenameInLibraryUpdatesProgram() {
+    func testRenamePersistsInLibrary() {
         launchApp()
         app.buttons["exerciseLibrary"].tap()
         let row = app.buttons["libraryRow-Chest Fly"]
@@ -28,11 +28,11 @@ final class LibraryUITests: XCTestCase {
         app.buttons["dismissKeyboard"].firstMatch.tap()
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Exercise Library"].waitForExistence(timeout: 10))
-        app.navigationBars.buttons.firstMatch.tap()
-        app.buttons["editWorkouts"].tap()
-
-        app.buttons["editWorkout-Push 1"].tap()
-        XCTAssertTrue(app.buttons["programExercise-Ring Fly"].waitForExistence(timeout: 5))
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 10))
+        search.tap()
+        search.typeText("Ring Fly")
+        XCTAssertTrue(app.buttons["libraryRow-Ring Fly"].waitForExistence(timeout: 10))
     }
 
     /// Multi-line fields use Return for new lines, so the keyboard needs its own close button.

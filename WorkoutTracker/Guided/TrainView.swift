@@ -174,12 +174,12 @@ private struct TrainingScheduleView: View {
                 }.accessibilityIdentifier("guideDay-\(index)")
             }
         } footer: {
-            Text("Finish all four in any order to alternate A and B. For the original program, go to More → Today. It advances separately.")
+            Text("Finish all four in any order to alternate A and B.")
         }
     }
 
     private var choices: [(String,String)] {
-        var items = [("standard", day == 3 ? "Progressive pancake" : "Site plan"), ("balanced","With accessories"), ("classic","Original routine")]
+        var items = [("standard", day == 3 ? "Progressive pancake" : "Site plan"), ("balanced","With accessories"), ("classic","Classic format")]
         if day == 1 { items += [("hybrid","Bullbar + rows"), ("gym","Condo gym intervals")] }
         if day == 3 { items += [("interval","Run / walk"), ("incline","Incline walk")] }
         return items

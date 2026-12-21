@@ -14,7 +14,15 @@ struct WorkoutTrackerApp: App {
             container = try AppSchema.makeContainer(inMemory: isUITest)
             if isUITest {
                 if !keepSettings { UserDefaults.standard.removeObject(forKey: AppAppearance.storageKey) }
-                try Seeder.seed(context: container.mainContext)
+                let context = container.mainContext
+                try Seeder.seed(context: context)
+                try GuidedHistory.linkExistingExercises(in: context)
+                // Simulate an upgrade with an unfinished workout still on the phone.
+                if CommandLine.arguments.contains("-UITestUnfinished"),
+                   let workout = try context.fetch(FetchDescriptor<WorkoutTemplate>()).first(where: { $0.name == "Push 1" }) {
+                    SessionFactory.start(workout, context: context)
+                    try context.save()
+                }
             } else {
                 try Seeder.prepare(context: container.mainContext)
             }

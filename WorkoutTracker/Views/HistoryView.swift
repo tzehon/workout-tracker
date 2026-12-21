@@ -5,6 +5,7 @@ struct HistoryView: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \WorkoutSession.startedAt, order: .reverse) private var sessions: [WorkoutSession]
 
+    private var unfinished: [WorkoutSession] { sessions.filter { !$0.isFinished } }
     private var finished: [WorkoutSession] { sessions.filter(\.isFinished) }
 
     /// Finished sessions grouped by month, newest first.
@@ -19,11 +20,19 @@ struct HistoryView: View {
     var body: some View {
         NavigationStack {
             Group {
-                if finished.isEmpty {
+                if sessions.isEmpty {
                     ContentUnavailableView("No workouts yet", systemImage: "clock",
                                            description: Text("Finished workouts will show up here."))
                 } else {
                     List {
+                        if !unfinished.isEmpty {
+                            Section("Unfinished") {
+                                ForEach(unfinished) { session in
+                                    NavigationLink(value: session) { HistoryRow(session: session) }
+                                        .accessibilityIdentifier("unfinished-\(session.templateName)")
+                                }
+                            }
+                        }
                         ForEach(months, id: \.title) { month in
                             Section(month.title) {
                                 ForEach(month.sessions) { session in

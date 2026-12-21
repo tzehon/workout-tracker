@@ -43,14 +43,35 @@ enum GuidedHistory {
 
     // Upgrade in place so renaming an exercise before its first guided session keeps the link.
     // Repeat on launch for libraries restored from older backups. Never copy logs into the rotation.
-    static func linkExistingExercises(in context: ModelContext) throws {
+    static func linkExistingExercises(in context: ModelContext, save: Bool = true) throws {
         let library = try context.fetch(FetchDescriptor<LibraryExercise>())
         for move in GuideCatalog.shared.moves where move.loggable {
             if let entry = linkedEntry(for: move, in: library), entry.guideKey == nil {
                 entry.guideKey = move.id
             }
         }
-        if context.hasChanges { try context.save() }
+        let sessions = try context.fetch(FetchDescriptor<WorkoutSession>(
+            predicate: #Predicate { $0.templateName == "Pancake" }
+        ))
+        linkPancakeHistory(sessions, library: library)
+        if save && context.hasChanges { try context.save() }
+    }
+
+    // The old Pancake migration deleted unused library entries. Once a guided entry exists,
+    // repair only dangling soft links so Progress keeps one chart across the upgrade.
+    private static func linkPancakeHistory(_ sessions: [WorkoutSession], library: [LibraryExercise]) {
+        let liveIDs = Set(library.map(\.id))
+        let moves = GuideCatalog.shared.moves.filter { $0.loggable && $0.group == "Mobility" }
+        for session in sessions where session.templateName == "Pancake" && session.guidedWeek == nil {
+            for row in session.exercises {
+                if let id = row.libraryID, liveIDs.contains(id) { continue }
+                guard let move = moves.first(where: {
+                    $0.unit == row.unit && $0.side == row.perSide &&
+                        PerformanceLookup.key(for: $0.library) == PerformanceLookup.key(for: row.name)
+                }), let entry = linkedEntry(for: move, in: library) else { continue }
+                row.libraryID = entry.id
+            }
+        }
     }
 
     static func identity(of move: GuideMove, in library: [LibraryExercise]) -> String {
@@ -136,6 +157,7 @@ enum GuidedHistory {
                 groups.append([slot])
             }
         }
+        var created: [LibraryExercise] = []
         for (order, rows) in groups.enumerated() {
             guard let move = rows.first?.resolved else { continue }
             let key = move.id
@@ -148,6 +170,7 @@ enum GuidedHistory {
                 entry.cue = move.cue
                 entry.ringSetting = run.mark(move)
                 context.insert(entry)
+                created.append(entry)
             }
             if move.sourceID == nil { entry.guideKey = key }
             let item = SessionExercise(library: entry, order: order)
@@ -170,6 +193,7 @@ enum GuidedHistory {
                 item.sets.append(set)
             }
         }
+        if !created.isEmpty { linkPancakeHistory(existing, library: library + created) }
         SessionFactory.finish(log, at: now)
         if save { try context.save() }
         return log

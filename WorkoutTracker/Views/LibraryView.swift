@@ -19,8 +19,7 @@ struct LibraryView: View {
                 NavigationLink(value: entry) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(entry.name)
-                        let usedIn = ExerciseLibrary.workouts(using: entry, in: workouts).map(\.name)
-                        Text(usedIn.isEmpty ? "Not in the program" : usedIn.joined(separator: " · "))
+                        Text(entry.unit.label + (entry.perSide ? " per side" : ""))
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
@@ -40,7 +39,7 @@ struct LibraryView: View {
                 ContentUnavailableView.search(text: search)
             }
         }
-        .searchable(text: $search, prompt: "Search exercises")
+        .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search exercises")
         .navigationTitle("Exercise Library")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -74,13 +73,12 @@ struct LibraryView: View {
             Text("Logged history keeps it in History and Progress.")
         }
         .alert(
-            "\(blockedDelete?.name ?? "This exercise") is in the program",
+            "\(blockedDelete?.name ?? "This exercise") is linked to archived workouts",
             isPresented: Binding(get: { blockedDelete != nil }, set: { if !$0 { blockedDelete = nil } })
         ) {
             Button("OK", role: .cancel) { blockedDelete = nil }
         } message: {
-            let names = blockedDelete.map { ExerciseLibrary.workouts(using: $0, in: workouts).map(\.name) } ?? []
-            Text("Remove it from \(names.joined(separator: ", ")) first.")
+            Text("You can edit this exercise. It stays in the library to preserve your saved workout links.")
         }
     }
 
@@ -95,7 +93,6 @@ struct LibraryView: View {
 /// the prescription here is only the default for newly added slots and session exercises.
 struct LibraryEditView: View {
     @Environment(\.modelContext) private var context
-    @Query(sort: \WorkoutTemplate.order) private var workouts: [WorkoutTemplate]
     @Query private var programExercises: [ExerciseTemplate]
     @Bindable var entry: LibraryExercise
 
@@ -132,19 +129,7 @@ struct LibraryEditView: View {
             } header: {
                 Text("Default prescription")
             } footer: {
-                Text("Used when this exercise is added to a workout or swapped into a session. Workouts that already have it keep their own prescription.")
-            }
-            let usedIn = ExerciseLibrary.workouts(using: entry, in: workouts)
-            if !usedIn.isEmpty {
-                Section("In the program") {
-                    ForEach(usedIn) { workout in
-                        Label {
-                            Text(workout.name)
-                        } icon: {
-                            Image(systemName: "circle.fill").foregroundStyle(Theme.color(workout.colorName))
-                        }
-                    }
-                }
+                Text("Used when you choose this exercise from the library. Workouts that already have it keep their own prescription.")
             }
         }
         .navigationTitle(entry.name.isEmpty ? "Exercise" : entry.name)

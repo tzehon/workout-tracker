@@ -2,7 +2,7 @@ import XCTest
 
 final class GuidedTrainingUITests: XCTestCase {
     @MainActor
-    func testGuidedSessionDoesNotAdvanceToday() throws {
+    func testGuidedSessionAppearsInHistory() throws {
         let app = XCUIApplication()
         app.launchArguments = ["-UITestReset"]
         app.launch()
@@ -25,7 +25,5 @@ final class GuidedTrainingUITests: XCTestCase {
         XCTAssertTrue(app.tabBars.buttons["History"].wait(for: \.isHittable, toEqual: true, timeout: 10))
         app.tabBars.buttons["History"].tap()
         XCTAssertTrue(app.staticTexts["Bullbar + Dips"].waitForExistence(timeout: 10))
-        app.openOriginalToday()
-        XCTAssertTrue(app.staticTexts["weekProgress"].wait(for: \.label, toEqual: "0 of 4 done", timeout: 10))
     }
 }

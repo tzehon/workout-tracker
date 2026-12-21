@@ -59,9 +59,9 @@ struct BackupView: View {
                 if let backup = candidate {
                     Section("Restore preview") {
                         LabeledContent("Saved", value: backup.created.formatted())
-                        LabeledContent("Workouts in programme", value: String(backup.templates.count))
-                        LabeledContent("Programme exercises", value: String(backup.slots.count))
-                        LabeledContent("Starting sets across programme", value: String(backup.slots.reduce(0) {
+                        LabeledContent("Archived workout templates", value: String(backup.templates.count))
+                        LabeledContent("Archived exercise slots", value: String(backup.slots.count))
+                        LabeledContent("Starting sets in templates", value: String(backup.slots.reduce(0) {
                             $0 + SessionFactory.startingSets($1.plannedSets)
                         }))
                         LabeledContent("Library exercises", value: String(backup.library.count))
@@ -100,7 +100,7 @@ struct BackupView: View {
                         try backup.restore(context: context, recovery: WorkoutBackup.recoveryURL)
                         GuideAlerts.stop()
                         hasUndo = true
-                        message = "Restored \(backup.sessions.count) sessions. Tap Done to return to Today."
+                        message = "Restored \(backup.sessions.count) sessions. Tap Done to return to Train."
                     }
                 }
                 Button("Cancel", role: .cancel) {}
