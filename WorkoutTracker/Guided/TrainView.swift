@@ -174,7 +174,7 @@ private struct TrainingScheduleView: View {
                 }.accessibilityIdentifier("guideDay-\(index)")
             }
         } footer: {
-            Text("Finish all four in any order to alternate A and B. The original Today programme advances separately.")
+            Text("Finish all four in any order to alternate A and B. For the original program, go to More → Today. It advances separately.")
         }
     }
 

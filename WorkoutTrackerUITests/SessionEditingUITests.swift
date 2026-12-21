@@ -10,6 +10,7 @@ final class SessionEditingUITests: XCTestCase {
         app = XCUIApplication()
         app.launchArguments = ["-UITestReset"]
         app.launch()
+        app.openOriginalToday()
         XCTAssertTrue(app.staticTexts["Week A"].waitForExistence(timeout: 10))
     }
 
@@ -89,10 +90,11 @@ final class SessionEditingUITests: XCTestCase {
         XCTAssertEqual(app.staticTexts["weekProgress"].label, "1 of 4 done")
 
         // The program itself is unchanged.
-        app.tabBars.buttons["Program"].tap()
-        app.staticTexts["Push 1"].tap()
-        XCTAssertTrue(app.staticTexts["Archer Pushup (Alternating)"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.staticTexts["Wall Squat"].exists)
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["editWorkouts"].tap()
+        app.buttons["editWorkout-Push 1"].tap()
+        XCTAssertTrue(app.buttons["programExercise-Archer Pushup (Alternating)"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["programExercise-Wall Squat"].exists)
     }
 
     @MainActor
@@ -109,7 +111,8 @@ final class SessionEditingUITests: XCTestCase {
         app.buttons["libraryPickerCreate"].tap()
         XCTAssertTrue(app.staticTexts["Front Lever"].waitForExistence(timeout: 5))
 
-        app.tabBars.buttons["Program"].tap()
+        app.navigationBars.buttons.firstMatch.tap()
+        app.navigationBars.buttons.firstMatch.tap()
         app.buttons["exerciseLibrary"].tap()
         XCTAssertTrue(app.buttons["libraryRow-Front Lever"].waitForExistence(timeout: 5))
     }

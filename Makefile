@@ -19,7 +19,7 @@ unit-test: project
 	set -o pipefail; xcodebuild -project WorkoutTracker.xcodeproj -scheme WorkoutTracker -destination '$(DEST)' -derivedDataPath $(DERIVED) $(XCODEBUILD_FLAGS) test -only-testing:WorkoutTrackerTests 2>&1 | grep -E "error:|✘|Test run with|failed"
 
 ui-test: project
-	xcodebuild -project WorkoutTracker.xcodeproj -scheme WorkoutTracker -destination '$(DEST)' -derivedDataPath $(DERIVED) $(XCODEBUILD_FLAGS) test -only-testing:WorkoutTrackerUITests -quiet
+	xcodebuild -project WorkoutTracker.xcodeproj -scheme WorkoutTracker -destination '$(DEST)' -derivedDataPath $(DERIVED) $(XCODEBUILD_FLAGS) test -only-testing:WorkoutTrackerUITests
 
 test: project
 	xcodebuild -project WorkoutTracker.xcodeproj -scheme WorkoutTracker -destination '$(DEST)' -derivedDataPath $(DERIVED) $(XCODEBUILD_FLAGS) test -quiet

@@ -7,8 +7,7 @@ final class ContinuityUITests: XCTestCase {
         continueAfterFailure = false
         app.launchArguments = ["-UITestReset"]
         app.launch()
-        XCTAssertTrue(app.buttons["todayOptions"].waitForExistence(timeout: 10))
-        app.buttons["todayOptions"].tap()
+        app.openMore()
         XCTAssertTrue(app.buttons["openBackup"].waitForExistence(timeout: 5))
         app.buttons["openBackup"].tap()
         XCTAssertTrue(app.buttons["saveBackup"].waitForExistence(timeout: 5))

@@ -49,11 +49,10 @@ struct RootView: View {
 
     private var tabs: some View {
         TabView {
-            Tab("Today", systemImage: "figure.strengthtraining.traditional") { TodayView { backup = true } }
             Tab("Train", systemImage: "timer") { TrainView() }
             Tab("History", systemImage: "clock.arrow.circlepath") { HistoryView() }
             Tab("Progress", systemImage: "chart.xyaxis.line") { ProgressTabView() }
-            Tab("Program", systemImage: "list.bullet.rectangle") { ProgramView() }
+            Tab("More", systemImage: "ellipsis.circle") { MoreView { backup = true } }
         }
     }
 }

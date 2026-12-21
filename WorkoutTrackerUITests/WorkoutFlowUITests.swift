@@ -10,6 +10,7 @@ final class WorkoutFlowUITests: XCTestCase {
         app = XCUIApplication()
         app.launchArguments = ["-UITestReset"]
         app.launch()
+        app.openOriginalToday()
     }
 
     @MainActor
@@ -54,5 +55,22 @@ final class WorkoutFlowUITests: XCTestCase {
         row.tap()
         XCTAssertTrue(app.staticTexts["8, 8, 6"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["6, 6, 3"].exists)
+    }
+}
+
+extension XCUIApplication {
+    @MainActor
+    func openMore() {
+        let more = tabBars.buttons["More"]
+        XCTAssertTrue(more.waitForExistence(timeout: 15))
+        more.tap()
+        XCTAssertTrue(buttons["originalToday"].waitForExistence(timeout: 10))
+    }
+
+    @MainActor
+    func openOriginalToday() {
+        openMore()
+        buttons["originalToday"].tap()
+        XCTAssertTrue(buttons["reorderWorkouts"].waitForExistence(timeout: 10))
     }
 }

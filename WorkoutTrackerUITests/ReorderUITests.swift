@@ -8,6 +8,7 @@ final class ReorderUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-UITestReset"]
         app.launch()
+        app.openOriginalToday()
 
         let legs = app.buttons["workoutRow-Legs"]
         let pull = app.buttons["workoutRow-Pull 1"]
