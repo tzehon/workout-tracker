@@ -144,13 +144,17 @@ struct FlexibilityTests {
         let catalog = GuideCatalog.shared
         let plan = try #require(catalog.plan(week: 1, day: 3, mode: "standard"))
         let move = try #require(catalog.move("pancakeLifts"))
-        let run = GuidedRun(plan: plan, day: 3, week: 1, preferences: GuidePreferences(), now: now.addingTimeInterval(60))
+        var run = GuidedRun(plan: plan, day: 3, week: 1, preferences: GuidePreferences(), now: now.addingTimeInterval(60))
+        let interval = try #require(run.strength.first { $0.move == move.id })
+        run.sets[interval.id] = 7
         let saved = try GuidedHistory.record(run, complete: false, in: context, now: now.addingTimeInterval(90))
         let library = try context.fetch(FetchDescriptor<LibraryExercise>())
         #expect(library.contains { $0.guideKey == move.id })
         let history = GuidedHistory.history(move, sessions: [session, saved], library: library)
         #expect(history.lastNote == "Keep legs straight")
-        #expect(history.performances.first?.values == [6])
+        #expect(history.performances.map(\.values) == [[7], [6]])
+        let points = ProgressSeries.points(for: ProgressSeries.key(for: lifts), in: [session, saved])
+        #expect(points.map(\.best) == [6, 7])
     }
 
 

@@ -7,13 +7,14 @@ WorkoutTracker/
   App/      WorkoutTrackerApp.swift   container, seeding, tab bar
   Models/   Models.swift              SwiftData @Model types
   Logic/    RotationEngine.swift      pure A/B week rotation
-            WeekOrder.swift           per-week order of workouts on Today
+            WeekOrder.swift           archived week order
             SessionLogic.swift        start/finish sessions, add/swap/remove exercises, last performance, progress series, formatting
             ExerciseLibrary.swift     link exercises to the library, rename sync, add to program
   Seed/     SeedProgram.swift         Notion program data, progression parser, seeder
-  Views/    Today, WorkoutPreview, Session, History, ProgressTab, Program, Library, Theme
+  Views/    Session, History, ProgressTab, More, Backup, Library, Theme
+  Guided/   Train, GuidedPlayer, MoveGuide, GuidedDetails, GuideAlerts
 WorkoutTrackerTests/                  Swift Testing: rotation, week order, seed, sessions, progress, library, Flexibility + Pancake upgrade
-WorkoutTrackerUITests/                XCUITest: end-to-end flow, reordering, session editing, appearance, screenshot capture
+WorkoutTrackerUITests/                XCUITest: guided training, draft recovery, session editing, appearance, screenshot capture
 ```
 
 ## Layers
@@ -21,12 +22,11 @@ WorkoutTrackerUITests/                XCUITest: end-to-end flow, reordering, ses
 ```mermaid
 flowchart TD
     subgraph Views["Views (SwiftUI)"]
-        More[MoreView] --> Today[TodayView]
-        Preview[WorkoutPreviewView]
+        More[MoreView]
+        Train[TrainView]
         Session[SessionView]
         History[HistoryView]
         Progress[ProgressTabView]
-        More --> Program[ProgramView]
         Library[LibraryView + LibraryPicker]
     end
     subgraph Logic["Logic (pure Swift, unit tested)"]
@@ -41,14 +41,14 @@ flowchart TD
         Seeder[Seeder + SeedProgram]
     end
 
-    Today --> Rotation
-    Preview --> Factory
-    Preview --> Lookup
+    Seeder --> Rotation
+    Train --> Guided[GuidedHistory]
+    Guided --> Lookup
+    History --> Session
     Session --> Factory
     Session --> Lookup
     Progress --> Series
-    Program --> Models
-    Program --> Library
+    More --> Library
     Session --> Library
     Library --> Lib
     Seeder --> Lib
@@ -139,7 +139,7 @@ erDiagram
 Design decisions:
 
 - **Snapshots, not references.** A session copies each exercise's name and prescription when it
-  starts. Editing or deleting a workout under More → Edit workouts never rewrites history. The link back
+  starts. Archived workout templates remain in the store for backup compatibility. The link back
   (`templateID`, `exerciseTemplateID`) is a soft UUID used only for "last time" lookups and rotation.
 - **Prescriptions stay as written.** `setsText` / `targetText` / `restText` are strings (`"3-4"`,
   `"2:00-3:00"`, `"Self directed"`) so every Notion cell fits. `plannedSets` (the lower bound of
@@ -154,7 +154,9 @@ Design decisions:
   slot (order, group label), drops `exerciseTemplateID`, and gets fresh set rows. "Last time"
   then comes from the library exercise's history.
 
-## Week rotation
+## Archived week rotation
+
+The original schedule and editor are retired. The following logic supports migration of older stores.
 
 The current week is **never stored**. It's recomputed from history every time, so deleting or
 editing a session always gives a consistent answer.
@@ -182,40 +184,27 @@ stateDiagram-v2
 Legs is in both weeks, and each week needs its own Legs session.
 `RotationState.weekStartedAt` records the event that began the current week.
 
-### Week order
-
-Each week has its own order, set with **Reorder** on Today (drag rows in "This week" or
-"Next"). `WeekOrder.members(of:in:)` sorts a week's workouts by `weekAPosition` /
-`weekBPosition`; workouts without a position (an untouched week, or one added to the week
-later) follow in program `order`. The order only decides the list and "Up next"
-(`RotationEngine.nextUp`); the rotation treats each week as a set, so reordering never
-changes which week you're in or what's done.
-
 ## Logging a workout
 
 ```mermaid
 sequenceDiagram
     actor User
-    participant Today as TodayView
-    participant Preview as WorkoutPreviewView
-    participant Factory as SessionFactory
-    participant Session as SessionView
+    participant Train as TrainView
+    participant Player as GuidedPlayer
+    participant History as GuidedHistory
     participant Store as SwiftData
 
-    User->>Today: tap workout
-    Today->>Preview: push .preview(template)
-    Preview->>Store: @Query sessions → PerformanceLookup "Last: 9, 8, 8"
-    User->>Preview: Start Workout
-    Preview->>Factory: start(template)
-    Factory->>Store: insert WorkoutSession + snapshot exercises + empty sets
-    Preview->>Session: replace route with .session(session)
-    User->>Session: type reps (saved on every keystroke)
-    User->>Session: Finish
-    Session->>Factory: finish(session) → finishedAt = now
-    Session-->>Today: dismiss, then @Query recomputes rotation
+    User->>Train: Start workout
+    Train->>Player: Present GuidedRun
+    Player->>History: Find compatible exercise records
+    History-->>Player: Previous sets and notes
+    User->>Player: Review and save
+    Player->>History: Record run
+    History->>Store: Insert session with snapshot exercises and sets
+    Player-->>Train: Dismiss and refresh guided week
 ```
 
-An unfinished session appears under **In progress** on Today, so closing the app mid-workout loses nothing.
+The Train tab resumes a saved guided timer. History keeps earlier unfinished manual sessions accessible.
 
 ## Seeding
 
@@ -230,6 +219,7 @@ flowchart TD
     Flex -- no --> Replace[insert Flexibility 1/2, delete Pancake + its library entries, RotationReset after weekStartedAt]
     Flex -- yes --> Link
     Replace --> Link[ExerciseLibrary.linkUnlinked]
+    Link --> Guide[GuidedHistory.linkExistingExercises]
 ```
 
 The seed inserts the seven workouts from `SeedProgram` and turns each exercise's Notion progression
@@ -238,7 +228,7 @@ workouts with progression data.
 
 Installs from before Flexibility get Pancake (both weeks) replaced once by Flexibility 1 (Week A)
 and Flexibility 2 (Week B). Each takes Pancake's place in its week's order. Library entries that
-only Pancake used are deleted; Tailor's Pose is kept because Flexibility reuses it, and logged
+only Pancake used are deleted unless they contain personal notes. Tailor's Pose is kept because Flexibility reuses it, and logged
 Pancake sessions stay in History. Because the rotation is replayed with today's week membership,
 changing a week's members would leave every past week unfinished and jump back. The upgrade
 computes the state first and records a `RotationReset` 1 ms after `weekStartedAt`, carrying
@@ -259,16 +249,16 @@ slot sets the library defaults.
 | `SeedAndSessionTests` | progression parsing, seed matches Notion, week membership, imported sessions (values, order, dates), seed-once, imported sessions not moving rotation, session snapshots, add/remove sets, finish → rotation, last-performance rules, progress merging, formatting |
 | `FlexibilityTests` | Flexibility 1/2 match Notion, shared exercises share a library entry, each week needs its own Flexibility, Pancake upgrade keeps your place (mid-cycle, Pancake done this week, first week), takes Pancake's place in each week's order, deletes Pancake and its library entries (keeping ones used elsewhere and history), runs once and respects deletion |
 | `ExerciseLibraryTests` | one entry per name, idempotent linking, defaults from first slot, linking older stores, create dedupes, rename flows to program not history, add/swap/remove in a session, swapped exercise charts with library history |
-| `WorkoutFlowUITests` | Today starts on Week A with Flexibility 1 (Flexibility 2 next week); logging Push 1 moves to "1 of 4 done" and shows in History; imported progression is charted |
-| `ReorderUITests` | dragging Legs above Pull 1 moves the row and the summary line, next week unchanged |
+| `WorkoutFlowUITests` | guided-only navigation, recovery of unfinished workouts, imported charts |
+| `GuidedHistoryTests` | exercise matching, personal notes, skipped sets and repeated launches |
 | `SessionEditingUITests` | swap in a session (shows library history), swap with logged sets asks first, remove + add leaves the program unchanged, create an exercise from the picker |
-| `LibraryUITests` | renaming in the library updates the program |
+| `LibraryUITests` | search after rename, keyboard dismissal |
 | `AppearanceUITests` | Dark / Light / System change the screen (measured by screenshot brightness); the choice survives a relaunch |
 | `ScreenshotTests` | opt-in screen capture (`make screenshots`) |
 
 ## Guided training
 
-The default **Train** tab uses a separate sequence of guided slots. It leaves the existing editable programme, manual resets, order and imported progress in place. The site snapshot ships as a JSON resource with exercise IDs, cues, strap marks, targets, tempo, variations, video IDs and timing blocks. No JavaScript or remote schedule is required at runtime.
+The default **Train** tab uses a separate sequence of guided slots. It preserves archived templates, manual resets, order and imported progress. The site snapshot ships as a JSON resource with exercise IDs, cues, strap marks, targets, tempo, variations, video IDs and timing blocks. No JavaScript or remote schedule is required at runtime.
 
 ```mermaid
 flowchart TD
@@ -298,7 +288,7 @@ The optional file importer uses a separate ModelContext with autosave disabled. 
 
 ### Library swaps and data continuity
 
-On launch, after library linking, `GuidedHistory.linkExistingExercises` assigns missing guide keys to unambiguous matches by original library name, then display name, with matching units and side counts. Existing guide keys and custom UUIDs take priority. The guide reads finished snapshots in place, including imports, so no extra sessions enter either rotation. Orphaned Pancake snapshots can match a built-in move by name even after its library entry was removed. Notes-only sessions do not displace last logged sets.
+On launch, after library linking, `GuidedHistory.linkExistingExercises` assigns missing guide keys to unambiguous matches by original library name, then display name, with matching units and side counts. Existing guide keys and custom UUIDs take priority. The guide reads finished snapshots in place, including imports, so no extra sessions enter either rotation. Orphaned Pancake snapshots match by name and compatible measurement. When a guided entry exists, the missing library link is repaired for Progress. Notes-only sessions do not displace last logged sets.
 
 A guided library choice stores the library UUID. Train snapshots that entry into the current interval and matching future unlogged intervals. Logging reuses its library ID for Progress. Changes to the library are picked up for new workouts. A missing saved choice falls back to the programmed movement.
 

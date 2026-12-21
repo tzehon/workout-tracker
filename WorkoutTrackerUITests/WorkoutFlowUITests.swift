@@ -1,59 +1,48 @@
 import XCTest
 
-/// End-to-end: log a Push 1 session and check it moves the rotation and lands in History.
 final class WorkoutFlowUITests: XCTestCase {
-    var app: XCUIApplication!
-
     @MainActor
-    func launchApp() {
-        continueAfterFailure = false
-        app = XCUIApplication()
+    func testOnlyGuidedTrainingIsOffered() {
+        let app = XCUIApplication()
         app.launchArguments = ["-UITestReset"]
         app.launch()
-        app.openOriginalToday()
+        XCTAssertTrue(app.buttons["startGuide"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["guideDay-0"].exists)
+        XCTAssertFalse(app.tabBars.buttons["Today"].exists)
+        XCTAssertFalse(app.tabBars.buttons["Program"].exists)
+        app.openMore()
+        XCTAssertFalse(app.buttons["originalToday"].exists)
+        XCTAssertFalse(app.buttons["editWorkouts"].exists)
+        XCTAssertTrue(app.buttons["openBackup"].exists)
     }
 
     @MainActor
-    func testTodayStartsOnWeekA() {
-        launchApp()
-        XCTAssertTrue(app.staticTexts["Week A"].waitForExistence(timeout: 10))
-        XCTAssertEqual(app.staticTexts["weekProgress"].label, "0 of 4 done")
-        XCTAssertTrue(app.buttons["workoutRow-Push 1"].exists)
-        XCTAssertTrue(app.buttons["workoutRow-Pull 1"].exists)
-        XCTAssertTrue(app.buttons["workoutRow-Legs"].exists)
-        XCTAssertTrue(app.buttons["workoutRow-Flexibility 1"].exists)
-        XCTAssertTrue(app.buttons["nextWeekRow-Flexibility 2"].exists)
-        XCTAssertFalse(app.buttons["workoutRow-Pancake"].exists)
-    }
-
-    @MainActor
-    func testLoggingAWorkoutAdvancesTheWeek() {
-        launchApp()
-        app.buttons["workoutRow-Push 1"].tap()
-        app.buttons["startWorkout"].tap()
-
+    func testUnfinishedWorkoutCanStillBeLoggedFromHistory() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-UITestReset", "-UITestUnfinished"]
+        app.launch()
+        app.openUnfinishedWorkout()
         let firstSet = app.textFields["setField-0-0"]
-        XCTAssertTrue(firstSet.waitForExistence(timeout: 5))
+        XCTAssertTrue(firstSet.waitForExistence(timeout: 10))
         firstSet.tap()
         firstSet.typeText("9")
-
         app.buttons["finishWorkout"].tap()
-
-        XCTAssertTrue(app.staticTexts["weekProgress"].waitForExistence(timeout: 5))
-        XCTAssertEqual(app.staticTexts["weekProgress"].label, "1 of 4 done")
-
-        app.tabBars.buttons["History"].tap()
-        XCTAssertTrue(app.staticTexts["Push 1"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Push 1"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["unfinished-Push 1"].exists)
+        app.tabBars.buttons["Train"].tap()
+        XCTAssertTrue(app.buttons["startGuide"].waitForExistence(timeout: 10))
     }
 
     @MainActor
     func testImportedProgressIsCharted() {
-        launchApp()
+        let app = XCUIApplication()
+        app.launchArguments = ["-UITestReset"]
+        app.launch()
         app.tabBars.buttons["Progress"].tap()
         let row = app.staticTexts["Bulgarian Pushup"]
-        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
         row.tap()
-        XCTAssertTrue(app.staticTexts["8, 8, 6"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["8, 8, 6"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["6, 6, 3"].exists)
     }
 }
@@ -64,13 +53,16 @@ extension XCUIApplication {
         let more = tabBars.buttons["More"]
         XCTAssertTrue(more.waitForExistence(timeout: 15))
         more.tap()
-        XCTAssertTrue(buttons["originalToday"].waitForExistence(timeout: 10))
+        XCTAssertTrue(buttons["exerciseLibrary"].waitForExistence(timeout: 10))
     }
 
     @MainActor
-    func openOriginalToday() {
-        openMore()
-        buttons["originalToday"].tap()
-        XCTAssertTrue(buttons["reorderWorkouts"].waitForExistence(timeout: 10))
+    func openUnfinishedWorkout() {
+        let history = tabBars.buttons["History"]
+        XCTAssertTrue(history.waitForExistence(timeout: 15))
+        history.tap()
+        let draft = buttons["unfinished-Push 1"]
+        XCTAssertTrue(draft.waitForExistence(timeout: 10))
+        draft.tap()
     }
 }

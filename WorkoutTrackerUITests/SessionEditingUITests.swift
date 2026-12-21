@@ -8,16 +8,13 @@ final class SessionEditingUITests: XCTestCase {
     func launchApp() {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchArguments = ["-UITestReset"]
+        app.launchArguments = ["-UITestReset", "-UITestUnfinished"]
         app.launch()
-        app.openOriginalToday()
-        XCTAssertTrue(app.staticTexts["Week A"].waitForExistence(timeout: 10))
     }
 
     @MainActor
     func startPush1() {
-        app.buttons["workoutRow-Push 1"].tap()
-        app.buttons["startWorkout"].tap()
+        app.openUnfinishedWorkout()
         XCTAssertTrue(app.buttons["exerciseMenu-0"].waitForExistence(timeout: 5))
     }
 
@@ -87,14 +84,13 @@ final class SessionEditingUITests: XCTestCase {
 
         app.buttons["finishWorkout"].tap()
         app.buttons["Finish Workout"].tap()
-        XCTAssertEqual(app.staticTexts["weekProgress"].label, "1 of 4 done")
-
-        // The program itself is unchanged.
-        app.navigationBars.buttons.firstMatch.tap()
-        app.buttons["editWorkouts"].tap()
-        app.buttons["editWorkout-Push 1"].tap()
-        XCTAssertTrue(app.buttons["programExercise-Archer Pushup (Alternating)"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["programExercise-Wall Squat"].exists)
+        XCTAssertTrue(app.staticTexts["Push 1"].waitForExistence(timeout: 10))
+        app.staticTexts["Push 1"].tap()
+        XCTAssertTrue(app.staticTexts["Ring Dip (Elbows in)"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["Archer Pushup (Alternating)"].exists)
+        let saved = app.staticTexts["Wall Squat"]
+        scrollTo(saved)
+        XCTAssertTrue(saved.exists)
     }
 
     @MainActor
@@ -111,9 +107,12 @@ final class SessionEditingUITests: XCTestCase {
         app.buttons["libraryPickerCreate"].tap()
         XCTAssertTrue(app.staticTexts["Front Lever"].waitForExistence(timeout: 5))
 
-        app.navigationBars.buttons.firstMatch.tap()
-        app.navigationBars.buttons.firstMatch.tap()
+        app.openMore()
         app.buttons["exerciseLibrary"].tap()
-        XCTAssertTrue(app.buttons["libraryRow-Front Lever"].waitForExistence(timeout: 5))
+        let librarySearch = app.searchFields.firstMatch
+        XCTAssertTrue(librarySearch.waitForExistence(timeout: 10))
+        librarySearch.tap()
+        librarySearch.typeText("Front Lever")
+        XCTAssertTrue(app.buttons["libraryRow-Front Lever"].waitForExistence(timeout: 10))
     }
 }
