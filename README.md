@@ -6,7 +6,9 @@
 
 The app opens on **Train**, home of Rings & Running. Choose three 30-minute weekday sessions and a 60-minute weekend session, with alternating A/B progressions. Preview 87 exercises, set ring marks, use the timer and review your reps or seconds. Earlier workouts stay in History and Progress.
 
-On the standard plan, Monday and Friday use bar pull-ups in Week A. Week B uses bar chin-ups on Monday and ring chin-ups on Friday. Both days end with five minutes of pancake mobility. Sunday starts with 20 minutes of progressive pancake work, then a five-minute walk, 30 minutes of cardio and a five-minute cool-down. Choose **Classic format** on Sunday for 10 minutes of mobility, a five-minute walk and a 40-minute run.
+On weekdays, **Site plan** starts with strength work. Two accessory sets follow the upper-body exercises, with a minute for each set and a minute to rest after each. These four minutes replace the general warm-up. Prepare your shoulders and wrists before starting the timer.
+
+Monday and Friday use bar pull-ups in Week A. Week B uses bar chin-ups on Monday and ring chin-ups on Friday. Both days end with five minutes of pancake mobility. Sunday starts with 20 minutes of progressive pancake work, then a five-minute walk, 30 minutes of cardio and a five-minute cool-down. Choose **Classic format** on Sunday for 10 minutes of mobility, a five-minute walk and a 40-minute run.
 
 Plans and logs stay on the phone. Videos stream on demand. See [guided setup](docs/setup.md#guided-training-on-iphone) for the optional Lock Screen timer, notification alerts and Apple Health export.
 

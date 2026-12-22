@@ -179,7 +179,7 @@ private struct TrainingScheduleView: View {
     }
 
     private var choices: [(String,String)] {
-        var items = [("standard", day == 3 ? "Progressive pancake" : "Site plan"), ("balanced","With accessories"), ("classic","Classic format")]
+        var items = [("standard", day == 3 ? "Progressive pancake" : "Site plan"), ("classic", "Classic format")]
         if day == 1 { items += [("hybrid","Bullbar + rows"), ("gym","Condo gym intervals")] }
         if day == 3 { items += [("interval","Run / walk"), ("incline","Incline walk")] }
         return items
@@ -187,10 +187,6 @@ private struct TrainingScheduleView: View {
 
     private var variants: some View {
         Section("Training options") {
-            Toggle("Accessory plan for all days", isOn: Binding(get: { preferences.balanced }, set: { enabled in
-                preferences.balanced = enabled
-                preferences.modes.removeAll()
-            }))
             Picker("This day", selection: Binding(get: { preferences.mode(day) }, set: { preferences.modes[day] = $0 })) {
                 ForEach(choices, id: \.0) { choice in Text(choice.1).tag(choice.0) }
             }

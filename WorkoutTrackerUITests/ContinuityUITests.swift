@@ -18,8 +18,8 @@ final class ContinuityUITests: XCTestCase {
         app.buttons["startGuide"].tap()
         XCTAssertTrue(app.buttons["guidePause"].waitForExistence(timeout: 5))
         app.buttons["guidePause"].tap()
-        // Step past the five warm-up intervals to the first Bullbar set.
-        for _ in 0..<5 { app.buttons["guideNext"].tap() }
+        XCTAssertEqual(app.staticTexts["guideCurrentMove"].label, "Bullbar pull-up")
+        if !app.buttons["guideVideo"].isHittable { app.swipeUp() }
         app.buttons["guideVideo"].tap()
         XCTAssertTrue(app.buttons["guideLibrary"].waitForExistence(timeout: 5))
         app.buttons["guideLibrary"].tap()

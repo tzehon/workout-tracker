@@ -14,7 +14,8 @@ final class GuidedTrainingUITests: XCTestCase {
         app.buttons["guidePause"].tap()
         XCTAssertTrue(app.buttons["guidePause"].wait(for: \.label, toEqual: "Resume", timeout: 10))
         app.buttons["guideNext"].tap()
-        XCTAssertTrue(app.staticTexts["guideCurrentMove"].wait(for: \.label, toEqual: "Arm circles", timeout: 10))
+        XCTAssertTrue(app.staticTexts["guideCurrentMove"].wait(for: \.label, toEqual: "Ring dip", timeout: 10))
+        if !app.buttons["guideVideo"].isHittable { app.swipeUp() }
         app.buttons["guideVideo"].tap()
         XCTAssertTrue(app.buttons["watchDemo"].waitForExistence(timeout: 10))
         app.buttons["Done"].tap()
