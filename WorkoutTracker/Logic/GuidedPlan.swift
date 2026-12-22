@@ -168,31 +168,7 @@ struct GuideCatalog: Decodable {
             return GuidePlan(name: selected.name, gym: selected.gym,
                              blocks: pancakeBlocks(week: week) + selected.blocks)
         }
-        guard mode == "balanced" else { return selected }
-        var blocks = [GuideBlock(name: "Warm-up", rounds: 1, steps: [
-            GuideStep("march", 60), GuideStep("circles", 30), GuideStep("squat", 30),
-            GuideStep("easyrow", 30, fixed: true), GuideStep("incline", 30, fixed: true)
-        ]), main.blocks[1]]
-        if day == 2 { blocks.append(main.blocks[2]) }
-        let accessory = (a ? ["tricep","curl","rollout"] : ["fly","facepull","calf"])[day]
-        let extra = GuideBlock(name: "Accessory", rounds: 2,
-                               steps: [GuideStep(accessory, 60), GuideStep("rest", 60, fixed: true)])
-        if day == 1 {
-            blocks += [extra, main.blocks[2],
-                       GuideBlock(name: "Cardio intervals", rounds: 5, steps: [
-                        GuideStep("fast", 30), GuideStep("climber", 30), GuideStep("march", 60)
-                       ]), GuideBlock(name: "Cool-down", rounds: 1, steps: [GuideStep("march", 60)])]
-        } else {
-            let legs = main.blocks[main.blocks.count - 2]
-            blocks += [extra, GuideBlock(name: "Single-leg strength", rounds: 2,
-                                          steps: Array(legs.steps.prefix(2)) + [GuideStep("rest", 210 - legs.steps[0].seconds - legs.steps[1].seconds, fixed: true)]),
-                       GuideBlock(name: "Pancake mobility", rounds: 1, steps: [
-                        GuideStep("rock", 30, note: "Left leg out"), GuideStep("rock", 30, note: "Right leg out"),
-                        GuideStep("hinge", 30), GuideStep(a ? "compression" : "straddle", 30),
-                        GuideStep("fold", 45), GuideStep("tall", 15), GuideStep("fold", 45), GuideStep("tall", 15)
-                       ])]
-        }
-        return GuidePlan(name: main.name, gym: false, blocks: blocks)
+        return selected
     }
 }
 
@@ -330,6 +306,10 @@ struct GuidePreferences: Codable, Equatable {
     var sound = true
     var reminders = false
     var live = false
-    var balanced = false
-    func mode(_ day: Int) -> String { modes[day] ?? (balanced ? "balanced" : "standard") }
+
+    func mode(_ day: Int) -> String {
+        // Older settings and backups can still contain the retired accessory option.
+        guard let mode = modes[day], mode != "balanced" else { return "standard" }
+        return mode
+    }
 }

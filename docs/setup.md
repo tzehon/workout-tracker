@@ -92,7 +92,17 @@ The app opens on **Train** for Rings & Running. This is the only active program.
 
 Matching exercises automatically share past reps, seconds and notes. Tap a movement and expand **Previous sets and notes** to see earlier workouts. The timer shows the latest logged sets and most recent exercise note independently. Library notes stay visible separately. In review, **Use previous note** fills an empty note. Whole-workout notes remain with their workouts in History.
 
-The standard schedule has three 30-minute home sessions and one 60-minute gym session. Select a weekday, choose a format and tap **Start workout**. Wednesday also offers a gym-only interval session and Sunday offers run/walk or incline walking. The accessory option changes the time allocation within the same budget. Changing the all-days option clears individual day overrides.
+The standard schedule has three 30-minute home sessions and one 60-minute gym session. Select a weekday, choose a format and tap **Start workout**. Wednesday also offers a gym-only interval session and Sunday offers run/walk or incline walking.
+
+On weekdays, **Site plan** starts directly with strength work. Prepare your shoulders and wrists before starting. Two accessory sets follow the upper-body work. Each set gets one minute followed by one minute of rest. This replaces the four-minute general warm-up and keeps all three leg rounds on Monday and Friday and all six cardio intervals on Wednesday.
+
+| Day | Week A | Week B |
+| --- | --- | --- |
+| Monday | Ring triceps extension | Ring chest fly |
+| Wednesday | Ring biceps curl | Ring face pull |
+| Friday | Kneeling ring rollout | Single-leg calf raise |
+
+Previous accessory selections now use the standard plan. Other day selections and saved timers are unchanged.
 
 - Open a movement before starting to check its cue, tempo or ring setting. Strap marks are personal labels. Only an explicit cm value is a measured distance.
 - During a workout, **Video & variations** pauses the clock. Choose a different movement for unlogged sets in this session or save the change for that movement in the guided plan. Close the guide and tap **Resume**.
@@ -105,7 +115,7 @@ On the standard Monday and Friday sessions, do adductor rock-backs for one minut
 
 ### Pancake + Run
 
-On Sunday, **Progressive pancake** starts with 20 minutes of pancake work, then a five-minute warm-up walk, a 30-minute conversational run and a five-minute cool-down. **With accessories** follows the same sequence. Run/walk replaces the steady run with six rounds of four minutes jogging and one minute walking. Incline walking replaces the run with a walk. **Classic format** places 10 minutes of pancake mobility before a five-minute walk and a 40-minute run.
+On Sunday, **Progressive pancake** starts with 20 minutes of pancake work, then a five-minute warm-up walk, a 30-minute conversational run and a five-minute cool-down. Run/walk replaces the steady run with six rounds of four minutes jogging and one minute walking. Incline walking replaces the run with a walk. **Classic format** places 10 minutes of pancake mobility before a five-minute walk and a 40-minute run.
 
 Start gently. Roll the feet for one minute, then stretch the calves for one minute per position with toes forward, slightly out and slightly in. Switch sides halfway through each minute. Follow the timer for the remaining sets and recovery. Log actual reps and leave skipped sets blank.
 
